@@ -2,6 +2,8 @@
 
 **Course:** Web Technologies (CS 224) — Assignment No. 02  
 **Department:** Computer Science, University of Engineering & Technology, Peshawar  
+**Student:** Muhammad Anas (`24PWDSC0186`, 5th Semester)  
+**Live API URL (Railway):** https://online-bookstore-management-api-production.up.railway.app  
 **Tech Stack:** Node.js, Express, MongoDB, Mongoose, dotenv
 
 ---
