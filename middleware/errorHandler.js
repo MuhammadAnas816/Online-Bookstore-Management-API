@@ -6,6 +6,7 @@ const notFoundHandler = (req, res, _next) => {
     success: false,
     error: 'Not Found',
     message: `Route ${req.method} ${req.originalUrl} does not exist`,
+    requestId: req.requestId,
   });
 };
 
@@ -13,13 +14,14 @@ const notFoundHandler = (req, res, _next) => {
  * Global error handling middleware.
  * Catches validation errors, invalid ObjectIds, malformed JSON, and database errors.
  */
-const errorHandler = (err, _req, res, _next) => {
+const errorHandler = (err, req, res, _next) => {
   // Handle malformed JSON request bodies
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     return res.status(400).json({
       success: false,
       error: 'Bad Request',
       message: 'Invalid JSON payload in request body',
+      requestId: req.requestId,
     });
   }
 
@@ -29,6 +31,7 @@ const errorHandler = (err, _req, res, _next) => {
       success: false,
       error: 'Bad Request',
       message: `Invalid ${err.path}: "${err.value}"`,
+      requestId: req.requestId,
     });
   }
 
@@ -40,6 +43,7 @@ const errorHandler = (err, _req, res, _next) => {
       error: 'Validation Error',
       message: 'One or more fields failed validation',
       details,
+      requestId: req.requestId,
     });
   }
 
@@ -50,6 +54,7 @@ const errorHandler = (err, _req, res, _next) => {
       success: false,
       error: 'Duplicate Key Error',
       message: `A record with that ${fields || 'value'} already exists`,
+      requestId: req.requestId,
     });
   }
 
@@ -63,6 +68,7 @@ const errorHandler = (err, _req, res, _next) => {
       success: false,
       error: 'Service Unavailable',
       message: 'Database connection is unavailable. Please try again later.',
+      requestId: req.requestId,
     });
   }
 
@@ -70,13 +76,14 @@ const errorHandler = (err, _req, res, _next) => {
   const isServerError = statusCode >= 500;
 
   if (isServerError) {
-    console.error('[Error]', err);
+    console.error(`[Error] [${req.requestId || '-'}]`, err);
   }
 
   return res.status(statusCode).json({
     success: false,
     error: err.error || (isServerError ? 'Internal Server Error' : 'Error'),
     message: err.message || 'An unexpected error occurred',
+    requestId: req.requestId,
   });
 };
 

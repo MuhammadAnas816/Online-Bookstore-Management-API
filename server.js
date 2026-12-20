@@ -1,17 +1,25 @@
+const path = require('node:path');
 const dotenv = require('dotenv');
 const express = require('express');
 const mongoose = require('mongoose');
 
 const requestLogger = require('./middleware/logger');
+const { securityHeaders, corsMiddleware, createRateLimiter } = require('./middleware/security');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const buildOpenApiSpec = require('./openapi');
 const booksRouter = require('./routes/books');
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const publicDir = path.join(__dirname, 'public');
 
-// Cached connection promise so serverless environments (e.g., Vercel) reuse connections
+// Trust reverse proxy headers (Railway / Vercel) for accurate client IP rate limiting
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+// Cached connection promise so serverless environments reuse connections
 let connectionPromise = null;
 
 /**
@@ -50,29 +58,72 @@ const connectDB = async () => {
   return connectionPromise;
 };
 
+const apiOverview = {
+  success: true,
+  name: 'Online Bookstore Management API',
+  version: '2.0.0',
+  features: [
+    'Full RESTful CRUD (GET, POST, PUT, PATCH, DELETE)',
+    'MongoDB Aggregation Analytics (/api/books/stats & /api/books/genres)',
+    'Full-text keyword search, filtering, sorting & pagination',
+    'Bulk insert (/api/books/bulk) & RFC 4180 CSV export (/api/books/export/csv)',
+    'Interactive Web Dashboard (/) & OpenAPI 3.0 Explorer (/api/docs)',
+    'Request tracing (X-Request-Id), security headers, CORS & rate limiting',
+  ],
+  endpoints: {
+    dashboard: 'GET / (browser)',
+    apiOverview: 'GET /api',
+    docs: 'GET /api/docs',
+    openApiSpec: 'GET /api/openapi.json',
+    health: 'GET /api/health',
+    stats: 'GET /api/books/stats',
+    genres: 'GET /api/books/genres',
+    exportCsv: 'GET /api/books/export/csv',
+    bulkCreate: 'POST /api/books/bulk',
+    listBooks: 'GET /api/books?q=&author=&genre=&inStock=&minPrice=&maxPrice=&sort=&page=1&limit=10',
+    getBook: 'GET /api/books/:id',
+    createBook: 'POST /api/books',
+    updateBook: 'PUT /api/books/:id',
+    patchBook: 'PATCH /api/books/:id',
+    deleteBook: 'DELETE /api/books/:id',
+  },
+};
+
 // Core middleware
 app.use(requestLogger);
-app.use(express.json());
+app.use(securityHeaders);
+app.use(corsMiddleware);
+app.use(express.json({ limit: '1mb' }));
 
-// Root endpoint — API overview
-app.get('/', (_req, res) => {
-  res.status(200).json({
-    success: true,
-    name: 'Online Bookstore Management API',
-    version: '1.0.0',
-    endpoints: {
-      health: 'GET /api/health',
-      listBooks: 'GET /api/books',
-      searchBooks: 'GET /api/books?author=xyz&genre=abc&page=1&limit=10',
-      getBook: 'GET /api/books/:id',
-      createBook: 'POST /api/books',
-      updateBook: 'PUT /api/books/:id',
-      deleteBook: 'DELETE /api/books/:id',
-    },
-  });
+// Content-negotiated root: Interactive Dashboard for browsers, JSON overview for API clients
+app.get('/', (req, res) => {
+  const accept = req.headers.accept || '';
+  if (accept.includes('text/html') && !req.query.format) {
+    return res.sendFile(path.join(publicDir, 'index.html'));
+  }
+  return res.status(200).json(apiOverview);
 });
 
-// Health check endpoint
+// Explicit JSON API overview
+app.get('/api', (_req, res) => {
+  res.status(200).json(apiOverview);
+});
+
+// Dynamic OpenAPI 3.0 spec & interactive API Explorer
+app.get('/api/openapi.json', (req, res) => {
+  const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+  const host = req.get('host') || `localhost:${PORT}`;
+  res.status(200).json(buildOpenApiSpec(`${protocol}://${host}`));
+});
+
+app.get('/api/docs', (_req, res) => {
+  res.sendFile(path.join(publicDir, 'docs.html'));
+});
+
+// Serve static files from public/
+app.use(express.static(publicDir, { index: false }));
+
+// Health check endpoint with system diagnostics
 app.get('/api/health', (_req, res) => {
   const stateMap = {
     0: 'disconnected',
@@ -81,16 +132,24 @@ app.get('/api/health', (_req, res) => {
     3: 'disconnecting',
   };
 
+  const memory = process.memoryUsage();
   res.status(200).json({
     success: true,
     status: 'ok',
+    version: '2.0.0',
     database: stateMap[mongoose.connection.readyState] || 'unknown',
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMb: Number((memory.rss / (1024 * 1024)).toFixed(1)),
+    nodeVersion: process.version,
     timestamp: new Date().toISOString(),
   });
 });
 
-// Ensure database connection before handling /api/books requests (essential for Vercel serverless)
-app.use('/api/books', async (_req, _res, next) => {
+// Rate limiter for /api/books (120 requests/min per IP)
+const booksRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120 });
+
+// Ensure DB connection before handling /api/books requests
+app.use('/api/books', booksRateLimiter, async (_req, _res, next) => {
   try {
     await connectDB();
     next();
