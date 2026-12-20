@@ -70,9 +70,10 @@
 
     <div class="auth-bar">
       <strong id="authBadge">Owner Auth: Signed Out</strong>
-      <input id="emailIn" type="email" placeholder="Owner email" value="admin@bookvault.pk" />
-      <input id="passIn" type="password" placeholder="Owner password" />
-      <button class="btn btn-primary" id="loginBtn" type="button">Sign In</button>
+      <input id="emailIn" type="email" placeholder="Owner email" />
+      <button class="btn btn-primary" id="sendOtpBtn" type="button">Send OTP</button>
+      <input id="otpIn" type="text" maxlength="6" placeholder="6-digit OTP" style="max-width:125px; display:none;" />
+      <button class="btn btn-primary" id="verifyOtpBtn" type="button" style="display:none;">Verify OTP</button>
       <button class="btn" id="logoutBtn" type="button" style="display:none;">Sign Out</button>
     </div>
 
@@ -89,21 +90,40 @@
       document.getElementById('logoutBtn').style.display = authToken ? 'inline-block' : 'none';
     }
 
-    document.getElementById('loginBtn').addEventListener('click', async () => {
+    document.getElementById('sendOtpBtn').addEventListener('click', async () => {
       const email = document.getElementById('emailIn').value.trim();
-      const password = document.getElementById('passIn').value;
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch('/api/auth/request-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        document.getElementById('otpIn').style.display = 'inline-block';
+        document.getElementById('verifyOtpBtn').style.display = 'inline-block';
+        alert(json.message || 'OTP sent to your email.');
+      } else {
+        alert(json.message || 'Could not send OTP');
+      }
+    });
+
+    document.getElementById('verifyOtpBtn').addEventListener('click', async () => {
+      const email = document.getElementById('emailIn').value.trim();
+      const otp = document.getElementById('otpIn').value.trim();
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp }),
       });
       const json = await res.json();
       if (res.ok && json.token) {
         authToken = json.token;
         localStorage.setItem('bv_token', authToken);
+        document.getElementById('otpIn').style.display = 'none';
+        document.getElementById('verifyOtpBtn').style.display = 'none';
         syncAuthBar();
       } else {
-        alert(json.message || 'Login failed');
+        alert(json.message || 'OTP verification failed');
       }
     });
 
@@ -115,7 +135,8 @@
 
     const sampleBody = {
       POST: {
-        '/api/auth/login': { email: 'admin@bookvault.pk', password: 'BookVault@2026' },
+        '/api/auth/request-otp': { email: 'owner@example.com' },
+        '/api/auth/verify-otp': { email: 'owner@example.com', otp: '123456' },
         '/api/books': {
           title: 'Eloquent JavaScript',
           author: 'Marijn Haverbeke',
@@ -205,7 +226,7 @@
               outEl.style.display = 'block';
               try {
                 const parsed = JSON.parse(text);
-                if (targetUrl === '/api/auth/login' && res.ok && parsed.token) {
+                if ((targetUrl === '/api/auth/verify-otp' || targetUrl === '/api/auth/login') && res.ok && parsed.token) {
                   authToken = parsed.token;
                   localStorage.setItem('bv_token', authToken);
                   syncAuthBar();

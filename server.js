@@ -62,10 +62,12 @@ const connectDB = async () => {
 const apiOverview = {
   success: true,
   name: 'BookVault — Online Bookstore Management API',
-  version: '3.0.0',
+  version: '3.1.0',
   currency: 'PKR',
   auth: {
-    login: 'POST /api/auth/login',
+    config: 'GET /api/auth/config',
+    requestOtp: 'POST /api/auth/request-otp',
+    verifyOtp: 'POST /api/auth/verify-otp',
     me: 'GET /api/auth/me',
     logout: 'POST /api/auth/logout',
   },
@@ -147,7 +149,7 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({
     success: true,
     status: 'ok',
-    version: '3.0.0',
+    version: '3.1.0',
     currency: 'PKR',
     database: stateMap[mongoose.connection.readyState] || 'unknown',
     uptimeSeconds: Math.round(process.uptime()),
@@ -191,7 +193,7 @@ const startServer = async () => {
   }
 
   const server = app.listen(PORT, () => {
-    console.log(`BookVault v3.0.0 running on http://localhost:${PORT}`);
+    console.log(`BookVault v3.1.0 running on http://localhost:${PORT}`);
   });
 
   // Graceful shutdown for zero-downtime cloud redeploys

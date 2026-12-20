@@ -895,32 +895,63 @@
     </div>
   </div>
 
-  <!-- Owner Login Modal -->
+  <!-- Owner Email OTP Login Modal -->
   <div class="modal-backdrop" id="loginModal">
     <div class="modal modal-sm">
       <div class="panel-title">
-        <span>Owner Login</span>
+        <span id="loginModalTitle">Owner Email Login</span>
         <button class="btn btn-sm" data-close="loginModal" type="button">&times;</button>
       </div>
-      <form id="loginForm">
-        <div class="field" style="margin-bottom:10px;">
-          <label for="loginEmail">Owner Email</label>
-          <input id="loginEmail" type="email" required placeholder="admin@bookvault.pk" autocomplete="username" />
-        </div>
+
+      <!-- Step 1: Enter Owner Email -->
+      <form id="otpRequestForm">
+        <p style="font-size:0.82rem; color:var(--muted); margin:0 0 12px; line-height:1.45;">
+          Enter your authorized store owner email address. A 6-digit one-time password (OTP) will be sent to your inbox.
+        </p>
         <div class="field">
-          <label for="loginPassword">Password</label>
-          <input id="loginPassword" type="password" required placeholder="Enter password" autocomplete="current-password" />
+          <label for="loginEmail">Owner Email Address</label>
+          <input id="loginEmail" type="email" required placeholder="you@gmail.com" autocomplete="email" />
         </div>
         <div class="form-error" id="loginError"></div>
-        <div class="login-hint">
-          Default demo credentials (override via <code>OWNER_EMAIL</code> / <code>OWNER_PASSWORD</code> env vars):<br />
-          Email: <code>admin@bookvault.pk</code> &bull; Password: <code>BookVault@2026</code>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button class="btn" data-close="loginModal" type="button">Cancel</button>
+          <button class="btn btn-primary" id="sendOtpBtn" type="submit">Send OTP Code</button>
+        </div>
+      </form>
+
+      <!-- Step 2: Verify 6-Digit OTP -->
+      <form id="otpVerifyForm" style="display:none;">
+        <p style="font-size:0.82rem; color:var(--muted); margin:0 0 12px; line-height:1.45;">
+          We sent a 6-digit verification code to <strong style="color:var(--text);" id="maskedEmailLabel">your email</strong>. It expires in 5 minutes.
+        </p>
+        <div class="field">
+          <label for="otpInput">6-Digit Verification Code</label>
+          <input
+            id="otpInput"
+            type="text"
+            inputmode="numeric"
+            pattern="\d{6}"
+            maxlength="6"
+            required
+            placeholder="000000"
+            autocomplete="one-time-code"
+            style="text-align:center; font-family:Consolas,monospace; font-size:1.5rem; font-weight:800; letter-spacing:10px; padding:12px;"
+          />
+        </div>
+        <div class="form-error" id="otpError"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:0.78rem;">
+          <button class="btn btn-sm" id="changeEmailBtn" type="button">&larr; Change Email</button>
+          <button class="btn btn-sm" id="resendOtpBtn" type="button" disabled>Resend in 60s</button>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
           <button class="btn" data-close="loginModal" type="button">Cancel</button>
-          <button class="btn btn-primary" id="loginSubmitBtn" type="submit">Sign In</button>
+          <button class="btn btn-primary" id="verifyOtpBtn" type="submit">Verify &amp; Sign In</button>
         </div>
       </form>
+
+      <div class="login-hint" id="smtpNotice" style="display:none;">
+        Email OTP requires <code>OWNER_EMAIL</code>, <code>SMTP_USER</code>, and <code>SMTP_PASS</code> (Gmail App Password) configured on the server.
+      </div>
     </div>
   </div>
 
@@ -1092,7 +1123,7 @@
       const ms = Math.round(performance.now() - t0);
       const json = await res.json().catch(() => ({}));
       addLog(method, url, res.status, ms, res.headers.get('X-Request-Id') || '');
-      if (res.status === 401 && url !== '/api/auth/login') {
+      if (res.status === 401 && !url.startsWith('/api/auth/verify-otp') && url !== '/api/auth/login') {
         state.token = '';
         state.owner = null;
         localStorage.removeItem('bv_token');
@@ -1371,7 +1402,65 @@
       }
     }
 
-    // Auth Actions
+    // Auth Actions (2-Step Email OTP)
+    let otpEmail = '';
+    let resendTimer = null;
+
+    function stopResendCountdown() {
+      if (resendTimer) {
+        clearInterval(resendTimer);
+        resendTimer = null;
+      }
+    }
+
+    function startResendCountdown(seconds = 60) {
+      stopResendCountdown();
+      let left = seconds;
+      const btn = $('resendOtpBtn');
+      btn.disabled = true;
+      btn.textContent = `Resend in ${left}s`;
+      resendTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          stopResendCountdown();
+          btn.disabled = false;
+          btn.textContent = 'Resend Code';
+        } else {
+          btn.textContent = `Resend in ${left}s`;
+        }
+      }, 1000);
+    }
+
+    async function showLoginStep1() {
+      stopResendCountdown();
+      $('loginModalTitle').textContent = 'Owner Email Login';
+      $('otpRequestForm').style.display = 'block';
+      $('otpVerifyForm').style.display = 'none';
+      $('loginError').style.display = 'none';
+      $('otpError').style.display = 'none';
+      $('smtpNotice').style.display = 'none';
+      openModal('loginModal');
+      try {
+        const cfg = await fetch('/api/auth/config').then((r) => r.json());
+        if (cfg && cfg.emailConfigured === false) {
+          $('smtpNotice').style.display = 'block';
+        }
+      } catch {
+        // ignore config probe errors
+      }
+    }
+
+    function showLoginStep2(maskedEmail, cooldownSeconds = 60) {
+      $('loginModalTitle').textContent = 'Verify Email OTP';
+      $('otpRequestForm').style.display = 'none';
+      $('otpVerifyForm').style.display = 'block';
+      $('maskedEmailLabel').textContent = maskedEmail;
+      $('otpError').style.display = 'none';
+      $('otpInput').value = '';
+      startResendCountdown(cooldownSeconds);
+      setTimeout(() => $('otpInput').focus(), 80);
+    }
+
     function toggleAuth() {
       if (state.owner && state.token) {
         apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
@@ -1381,39 +1470,85 @@
         updateAuthUI();
         toast('Signed out of Owner Mode');
       } else {
-        $('loginError').style.display = 'none';
-        openModal('loginModal');
+        showLoginStep1();
       }
     }
 
     $('authActionBtn').addEventListener('click', toggleAuth);
     $('settingsAuthBtn').addEventListener('click', toggleAuth);
-    $('bannerLoginBtn').addEventListener('click', () => { $('loginError').style.display = 'none'; openModal('loginModal'); });
+    $('bannerLoginBtn').addEventListener('click', showLoginStep1);
+    $('changeEmailBtn').addEventListener('click', showLoginStep1);
 
-    $('loginForm').addEventListener('submit', async (e) => {
+    $('otpInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+
+    async function requestOtp(email) {
+      const res = await apiFetch('/api/auth/request-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      otpEmail = email;
+      toast(res.message || 'Verification code sent to your email');
+      showLoginStep2(res.maskedEmail || email, res.cooldownSeconds || 60);
+    }
+
+    $('otpRequestForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       $('loginError').style.display = 'none';
-      $('loginSubmitBtn').disabled = true;
+      const email = $('loginEmail').value.trim().toLowerCase();
+      $('sendOtpBtn').disabled = true;
+      $('sendOtpBtn').textContent = 'Sending...';
       try {
-        const res = await apiFetch('/api/auth/login', {
+        await requestOtp(email);
+      } catch (err) {
+        $('loginError').textContent = err.message;
+        $('loginError').style.display = 'block';
+      } finally {
+        $('sendOtpBtn').disabled = false;
+        $('sendOtpBtn').textContent = 'Send OTP Code';
+      }
+    });
+
+    $('resendOtpBtn').addEventListener('click', async () => {
+      if (!otpEmail) return;
+      $('otpError').style.display = 'none';
+      $('resendOtpBtn').disabled = true;
+      try {
+        await requestOtp(otpEmail);
+      } catch (err) {
+        $('otpError').textContent = err.message;
+        $('otpError').style.display = 'block';
+        $('resendOtpBtn').disabled = false;
+      }
+    });
+
+    $('otpVerifyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('otpError').style.display = 'none';
+      const otp = $('otpInput').value.trim();
+      $('verifyOtpBtn').disabled = true;
+      $('verifyOtpBtn').textContent = 'Verifying...';
+      try {
+        const res = await apiFetch('/api/auth/verify-otp', {
           method: 'POST',
-          body: JSON.stringify({
-            email: $('loginEmail').value.trim(),
-            password: $('loginPassword').value,
-          }),
+          body: JSON.stringify({ email: otpEmail, otp }),
         });
+        stopResendCountdown();
         state.token = res.token;
         state.owner = res.owner;
         localStorage.setItem('bv_token', res.token);
         updateAuthUI();
         closeModal('loginModal');
-        $('loginForm').reset();
-        toast(`Welcome back, ${res.owner.name}!`);
+        $('otpRequestForm').reset();
+        $('otpVerifyForm').reset();
+        toast(`Verified! Welcome back, ${res.owner.name}`);
       } catch (err) {
-        $('loginError').textContent = err.message;
-        $('loginError').style.display = 'block';
+        $('otpError').textContent = err.message;
+        $('otpError').style.display = 'block';
       } finally {
-        $('loginSubmitBtn').disabled = false;
+        $('verifyOtpBtn').disabled = false;
+        $('verifyOtpBtn').textContent = 'Verify & Sign In';
       }
     });
 

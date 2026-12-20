@@ -6,9 +6,9 @@ const buildOpenApiSpec = (baseUrl) => ({
   openapi: '3.0.3',
   info: {
     title: 'BookVault — Bookstore Management API',
-    version: '3.0.0',
+    version: '3.1.0',
     description:
-      'Commercial-grade RESTful Bookstore Inventory & Pricing API built with Node.js, Express, and MongoDB. Prices are denominated in Pakistani Rupees (PKR). Includes HMAC-SHA256 Owner Authentication, CRUD, PATCH, bulk insert, currency conversion, aggregation analytics, search, sorting, pagination, and CSV export.',
+      'Commercial-grade RESTful Bookstore Inventory & Pricing API built with Node.js, Express, and MongoDB. Prices are denominated in Pakistani Rupees (PKR). Includes 2-step Email OTP Owner Authentication (Nodemailer + SMTP), HMAC-SHA256 Bearer tokens, CRUD, PATCH, bulk insert, currency conversion, aggregation analytics, search, sorting, pagination, and CSV export.',
   },
   servers: [
     {
@@ -23,26 +23,52 @@ const buildOpenApiSpec = (baseUrl) => ({
     { name: 'Analytics & Utilities', description: 'PKR stats, genres, bulk insert, currency conversion & CSV export' },
   ],
   paths: {
-    '/api/auth/login': {
+    '/api/auth/config': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Check Email OTP authentication configuration status',
+        responses: { 200: { description: 'Auth capabilities' } },
+      },
+    },
+    '/api/auth/request-otp': {
       post: {
         tags: ['Auth'],
-        summary: 'Sign in as store owner and receive a signed Bearer token',
+        summary: 'Send a 6-digit login OTP to the authorized owner email',
         requestBody: {
           required: true,
           content: {
             'application/json': {
               schema: {
                 type: 'object',
-                required: ['email', 'password'],
+                required: ['email'],
+                properties: { email: { type: 'string', example: 'owner@example.com' } },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'OTP sent' }, 403: { description: 'Unauthorized email' }, 429: { description: 'Resend cooldown' }, 503: { description: 'SMTP not configured' } },
+      },
+    },
+    '/api/auth/verify-otp': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Verify the 6-digit Email OTP and receive a signed Bearer token',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'otp'],
                 properties: {
-                  email: { type: 'string', example: 'admin@bookvault.pk' },
-                  password: { type: 'string', example: 'BookVault@2026' },
+                  email: { type: 'string', example: 'owner@example.com' },
+                  otp: { type: 'string', example: '123456' },
                 },
               },
             },
           },
         },
-        responses: { 200: { description: 'Authenticated' }, 401: { description: 'Invalid credentials' } },
+        responses: { 200: { description: 'Verified — Bearer token issued' }, 401: { description: 'Invalid or expired OTP' }, 429: { description: 'Too many invalid attempts' } },
       },
     },
     '/api/auth/me': {

@@ -1,4 +1,4 @@
-# BookVault — Online Bookstore Management API (`v3.0.0`)
+# BookVault — Online Bookstore Management API (`v3.1.0`)
 
 ![CI](https://github.com/MuhammadAnas816/Online-Bookstore-Management-API/actions/workflows/ci.yml/badge.svg)
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0.0-339933?logo=node.js&logoColor=white)
@@ -18,16 +18,26 @@ Production-ready Bookstore Inventory & Pricing API built with **Node.js, Express
 
 ---
 
-## Owner Login
+## Owner Login (2-Step Email OTP)
 
-All catalog write operations (`POST`, `PUT`, `PATCH`, `DELETE`, `bulk`, `convert-currency`) are protected by **HMAC-SHA256 signed Bearer tokens** (set `REQUIRE_AUTH=false` to disable write protection for open testing).
+All catalog write operations (`POST`, `PUT`, `PATCH`, `DELETE`, `bulk`, `convert-currency`) are protected by **2-step Email OTP authentication** (`POST /api/auth/request-otp` → `POST /api/auth/verify-otp`) issuing **HMAC-SHA256 signed Bearer tokens**. Password login (`POST /api/auth/login`) is disabled by default so OTP cannot be bypassed.
 
-| Variable | Default (Demo) | Recommendation |
-| --- | --- | --- |
-| `OWNER_EMAIL` | `admin@bookvault.pk` | Override in production env vars |
-| `OWNER_PASSWORD` | `BookVault@2026` | Override with a strong password |
-| `AUTH_SECRET` | Derived SHA-256 secret | Set a random 32+ byte secret |
-| `REQUIRE_AUTH` | `true` (default) | Set `false` only for unauthenticated demos |
+| Variable | Description |
+| --- | --- |
+| `OWNER_EMAIL` | Authorized store owner email address that receives OTPs |
+| `OWNER_NAME` | Display name shown in the dashboard sidebar |
+| `SMTP_USER` | Sender Gmail address (auto-detects `smtp.gmail.com:465`) |
+| `SMTP_PASS` | 16-character **Google App Password** (NOT your regular Gmail password) |
+| `AUTH_SECRET` | Random secret used to sign Bearer tokens & hash OTPs |
+| `REQUIRE_AUTH` | `true` (default); set `false` only for open unauthenticated demos |
+| `ALLOW_PASSWORD_LOGIN` | `false` (default); set `true` only to re-enable legacy password login |
+
+### OTP Security Features
+- Cryptographically secure 6-digit code (`crypto.randomInt`)
+- Stored only as an **HMAC-SHA256 hash** (never plaintext)
+- **5-minute expiration**, single-use consumption on verification
+- **60-second resend cooldown** + **5-attempt lockout**
+- Constant-time comparison (`crypto.timingSafeEqual`)
 
 ---
 
@@ -38,7 +48,7 @@ All catalog write operations (`POST`, `PUT`, `PATCH`, `DELETE`, `bulk`, `convert
   - Full **Pakistani Rupee (PKR / Rs.)** formatting using `en-PK` locale & tabular numbers
   - **Guest Mode** (browse, search, filter, sort, view details, export CSV) vs **Owner Mode** (full CRUD, stock toggle, seed PKR samples, 1-click **USD → PKR** currency converter)
   - Dark & Light themes (persisted in `localStorage`), **Table / Cards** view switcher with aligned 2-line titles, price-range filters (`Min Rs.` / `Max Rs.`), and keyboard shortcuts (`/` search, `Esc` close)
-- **Authentication:** `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` with constant-time credential verification (`crypto.timingSafeEqual`) and stricter rate limiting (`30 req/min`).
+- **Authentication:** `GET /api/auth/config`, `POST /api/auth/request-otp`, `POST /api/auth/verify-otp`, `GET /api/auth/me`, `POST /api/auth/logout` powered by **Nodemailer + SMTP** with constant-time verification (`crypto.timingSafeEqual`) and dedicated rate limiting (`30 req/min`).
 - **PKR Currency Tools:** `POST /api/books/convert-currency` (owner-only) converts existing catalog prices by an exchange rate (default `× 278`), plus CSV export with `Price (PKR)` column.
 - **Analytics, Search & Utilities:** `GET /api/books/stats`, `GET /api/books/genres`, `POST /api/books/bulk`, `GET /api/books/export/csv`, `?q=`, `?author=`, `?genre=`, `?inStock=`, `?minPrice=`, `?maxPrice=`, `?sort=`, `?page=`, `?limit=`.
 - **Security, Testing & CI:** Security headers, CORS, sliding-window rate limiter, `X-Request-Id` tracing, graceful `SIGTERM`/`SIGINT` shutdown, **16 unit tests** (`npm test`), and **GitHub Actions CI** (`.github/workflows/ci.yml`).

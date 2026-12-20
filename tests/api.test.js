@@ -7,11 +7,17 @@ const Book = require('../models/Book');
 const buildOpenApiSpec = require('../openapi');
 const { securityHeaders, corsMiddleware, createRateLimiter } = require('../middleware/security');
 const {
+  maskEmail,
+  isAuthorizedOwnerEmail,
+  createOtpChallenge,
+  clearOtpChallenge,
+  verifyOtpChallenge,
   verifyOwnerCredentials,
   issueOwnerToken,
   verifyOwnerToken,
   requireOwner,
 } = require('../middleware/auth');
+const { getSmtpConfig } = require('../services/mailer');
 const { notFoundHandler, errorHandler } = require('../middleware/errorHandler');
 
 function createMockRes() {
@@ -204,13 +210,89 @@ describe('Owner Authentication Middleware', () => {
     assert.equal(passed, true);
     assert.equal(req.owner.role, 'owner');
   });
+
+  it('masks email addresses and validates authorized owner email', () => {
+    assert.equal(maskEmail('muhammadanasshahroom@gmail.com'), 'mu*****@gmail.com');
+    assert.equal(isAuthorizedOwnerEmail('admin@bookvault.pk'), true);
+    assert.equal(isAuthorizedOwnerEmail('stranger@example.com'), false);
+  });
+
+  it('generates, enforces cooldown, verifies once, and invalidates Email OTPs', () => {
+    const email = 'admin@bookvault.pk';
+    clearOtpChallenge(email);
+
+    const ch = createOtpChallenge(email);
+    assert.equal(ch.ok, true);
+    assert.match(ch.otp, /^\d{6}$/);
+
+    // Immediate resend hits 60s cooldown
+    const tooSoon = createOtpChallenge(email);
+    assert.equal(tooSoon.ok, false);
+    assert.equal(tooSoon.status, 429);
+
+    // Non-6-digit OTP rejected with 400
+    assert.equal(verifyOtpChallenge(email, '12a').status, 400);
+
+    // Wrong OTP decrements remainingAttempts
+    const wrong = verifyOtpChallenge(email, ch.otp === '000000' ? '111111' : '000000');
+    assert.equal(wrong.ok, false);
+    assert.equal(wrong.remainingAttempts, 4);
+
+    // Valid OTP succeeds and consumes the challenge
+    const ok = verifyOtpChallenge(email, ch.otp);
+    assert.equal(ok.ok, true);
+    assert.equal(ok.owner.role, 'owner');
+
+    // Replaying the same OTP fails
+    const replay = verifyOtpChallenge(email, ch.otp);
+    assert.equal(replay.ok, false);
+    assert.equal(replay.status, 401);
+  });
+
+  it('invalidates OTP after 5 wrong attempts', () => {
+    const email = 'admin@bookvault.pk';
+    clearOtpChallenge(email);
+    const ch = createOtpChallenge(email);
+    const wrongOtp = ch.otp === '999999' ? '888888' : '999999';
+
+    for (let i = 0; i < 4; i += 1) {
+      const r = verifyOtpChallenge(email, wrongOtp);
+      assert.equal(r.status, 401);
+    }
+    const locked = verifyOtpChallenge(email, wrongOtp);
+    assert.equal(locked.status, 429);
+    assert.equal(locked.remainingAttempts, 0);
+    // Correct OTP now fails because challenge was invalidated
+    assert.equal(verifyOtpChallenge(email, ch.otp).ok, false);
+  });
+
+  it('auto-detects Gmail SMTP host and port from SMTP_USER', () => {
+    const prevUser = process.env.SMTP_USER;
+    const prevPass = process.env.SMTP_PASS;
+    const prevHost = process.env.SMTP_HOST;
+    process.env.SMTP_USER = 'demo@gmail.com';
+    process.env.SMTP_PASS = 'abcdabcdabcdabcd';
+    delete process.env.SMTP_HOST;
+
+    const cfg = getSmtpConfig();
+    assert.equal(cfg.configured, true);
+    assert.equal(cfg.host, 'smtp.gmail.com');
+    assert.equal(cfg.port, 465);
+    assert.equal(cfg.secure, true);
+
+    if (prevUser === undefined) delete process.env.SMTP_USER; else process.env.SMTP_USER = prevUser;
+    if (prevPass === undefined) delete process.env.SMTP_PASS; else process.env.SMTP_PASS = prevPass;
+    if (prevHost === undefined) delete process.env.SMTP_HOST; else process.env.SMTP_HOST = prevHost;
+  });
 });
 
 describe('OpenAPI Spec & Frontend Assets', () => {
   it('generates a valid OpenAPI 3.0.3 spec with auth, currency & CRUD paths', () => {
     const spec = buildOpenApiSpec('https://example.com');
     assert.equal(spec.openapi, '3.0.3');
-    assert.ok(spec.paths['/api/auth/login']);
+    assert.ok(spec.paths['/api/auth/config']);
+    assert.ok(spec.paths['/api/auth/request-otp']);
+    assert.ok(spec.paths['/api/auth/verify-otp']);
     assert.ok(spec.paths['/api/auth/me']);
     assert.ok(spec.paths['/api/health']);
     assert.ok(spec.paths['/api/books']);
