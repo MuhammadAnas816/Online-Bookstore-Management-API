@@ -61,7 +61,7 @@ const connectDB = async () => {
 const apiOverview = {
   success: true,
   name: 'Online Bookstore Management API',
-  version: '2.0.0',
+  version: '2.1.0',
   features: [
     'Full RESTful CRUD (GET, POST, PUT, PATCH, DELETE)',
     'MongoDB Aggregation Analytics (/api/books/stats & /api/books/genres)',
@@ -120,6 +120,17 @@ app.get('/api/docs', (_req, res) => {
   res.sendFile(path.join(publicDir, 'docs.html'));
 });
 
+// Serve crisp SVG favicon to keep server logs free of /favicon.ico 404 noise
+app.get('/favicon.ico', (_req, res) => {
+  res.setHeader('Content-Type', 'image/svg+xml');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res
+    .status(200)
+    .send(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#fff">B</text></svg>'
+    );
+});
+
 // Serve static files from public/
 app.use(express.static(publicDir, { index: false }));
 
@@ -136,7 +147,7 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({
     success: true,
     status: 'ok',
-    version: '2.0.0',
+    version: '2.1.0',
     database: stateMap[mongoose.connection.readyState] || 'unknown',
     uptimeSeconds: Math.round(process.uptime()),
     memoryMb: Number((memory.rss / (1024 * 1024)).toFixed(1)),
@@ -174,9 +185,27 @@ const startServer = async () => {
     console.warn('Server will start, but /api/books requests require a valid MongoDB connection.');
   }
 
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  const server = app.listen(PORT, () => {
+    console.log(`Server v2.1.0 running on http://localhost:${PORT}`);
   });
+
+  // Graceful shutdown for zero-downtime cloud redeploys (Railway / Docker / Kubernetes)
+  const shutdown = (signal) => {
+    console.log(`Received ${signal}. Closing HTTP server and MongoDB connection...`);
+    server.close(async () => {
+      try {
+        await mongoose.connection.close();
+        console.log('MongoDB connection closed cleanly.');
+      } catch (err) {
+        console.error('Error closing MongoDB connection:', err.message);
+      }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 };
 
 if (require.main === module) {

@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Bookstore Management Dashboard — CS 224</title>
+  <title>Bookstore Studio — Online Bookstore Management API</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-size='36' font-weight='800' fill='%23fff'%3EB%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #0b1120;
-      --bg-elevated: #111a2e;
-      --card: rgba(17, 26, 46, 0.88);
+      --bg: #080d1a;
+      --bg-elevated: #0f172a;
+      --card: rgba(15, 23, 42, 0.86);
       --border: rgba(148, 163, 184, 0.16);
       --text: #e2e8f0;
       --muted: #94a3b8;
       --primary: #3b82f6;
-      --primary-hover: #2563eb;
       --accent: #06b6d4;
       --success: #10b981;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
       --radius: 14px;
     }
 
@@ -36,22 +36,22 @@
 
     body {
       margin: 0;
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       background:
-        radial-gradient(circle at 10% 0%, rgba(59, 130, 246, 0.14), transparent 36%),
-        radial-gradient(circle at 90% 10%, rgba(6, 182, 212, 0.12), transparent 36%),
+        radial-gradient(circle at 8% 0%, rgba(59, 130, 246, 0.18), transparent 34%),
+        radial-gradient(circle at 92% 6%, rgba(6, 182, 212, 0.14), transparent 34%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
 
     .container {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       padding: 20px 18px 40px;
     }
 
-    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -64,399 +64,225 @@
       border-radius: var(--radius);
       box-shadow: var(--shadow);
       margin-bottom: 18px;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 13px; }
     .logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+      width: 46px; height: 46px; border-radius: 13px;
       background: linear-gradient(135deg, var(--primary), var(--accent));
-      display: grid;
-      place-items: center;
-      font-size: 21px;
-      color: #fff;
-      font-weight: 800;
-      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
+      display: grid; place-items: center;
+      font-size: 22px; color: #fff; font-weight: 800;
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
     }
-
-    .brand h1 {
-      font-size: 1.25rem;
-      margin: 0;
-      letter-spacing: -0.02em;
+    .brand h1 { font-size: 1.24rem; margin: 0; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .ver-badge {
+      font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(6, 182, 212, 0.16); color: var(--accent); border: 1px solid rgba(6, 182, 212, 0.3);
     }
+    .brand p { margin: 2px 0 0; font-size: 0.79rem; color: var(--muted); }
 
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated);
-      color: var(--muted);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.77rem; padding: 6px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-elevated); color: var(--muted);
     }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--warn);
-    }
-    .dot.ok { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--success); box-shadow: 0 0 9px var(--success); }
     .dot.err { background: var(--danger); }
 
-    /* Buttons */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated);
-      color: var(--text);
-      padding: 8px 13px;
-      border-radius: 9px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text);
+      padding: 8px 12px; border-radius: 9px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; text-decoration: none;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
     }
     .btn:hover { border-color: var(--primary); transform: translateY(-1px); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
     .btn-primary {
       background: linear-gradient(135deg, var(--primary), #2563eb);
-      color: #fff;
-      border-color: transparent;
+      color: #fff; border-color: transparent;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
     }
     .btn-primary:hover { filter: brightness(1.08); }
     .btn-danger { color: var(--danger); }
-    .btn-danger:hover { border-color: var(--danger); background: rgba(239, 68, 68, 0.08); }
-    .btn-sm { padding: 5px 9px; font-size: 0.76rem; border-radius: 7px; }
+    .btn-danger-solid { background: var(--danger); color: #fff; border-color: transparent; }
+    .btn-sm { padding: 5px 9px; font-size: 0.75rem; border-radius: 7px; }
+    .btn-active { border-color: var(--primary); background: rgba(59, 130, 246, 0.14); color: #60a5fa; }
+    [data-theme="light"] .btn-active { color: #1d4ed8; }
 
-    /* KPI Grid */
+    /* KPIs */
     .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 18px;
     }
-
     .kpi {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px 16px;
-      box-shadow: var(--shadow);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px 16px; box-shadow: var(--shadow);
+      position: relative; overflow: hidden;
     }
+    .kpi::after {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--primary), var(--accent)); opacity: 0.7;
+    }
+    .kpi .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .kpi .value { font-size: 1.7rem; font-weight: 800; margin-top: 6px; letter-spacing: -0.025em; }
+    .kpi .sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
 
-    .kpi .label {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .kpi .value {
-      font-size: 1.65rem;
-      font-weight: 800;
-      margin-top: 6px;
-      letter-spacing: -0.02em;
-    }
-
-    .kpi .sub {
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    /* Main Panel Layout */
-    .layout-grid {
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      gap: 16px;
-      align-items: start;
-    }
-
-    @media (max-width: 980px) {
-      .layout-grid { grid-template-columns: 1fr; }
-    }
+    .layout-grid { display: grid; grid-template-columns: 1fr 315px; gap: 16px; align-items: start; }
+    @media (max-width: 1000px) { .layout-grid { grid-template-columns: 1fr; } }
 
     .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
     }
-
     .panel-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 0 0 12px;
-      font-size: 0.96rem;
-      font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin: 0 0 12px; font-size: 0.96rem; font-weight: 700; flex-wrap: wrap;
     }
 
-    /* Filters */
+    /* Filter Toolbar */
     .filters {
-      display: grid;
-      grid-template-columns: 2fr 1.1fr 0.9fr 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 14px;
+      display: grid; grid-template-columns: 2fr 1.1fr 0.9fr 1fr 0.85fr; gap: 8px; margin-bottom: 8px;
     }
-
-    @media (max-width: 820px) {
-      .filters { grid-template-columns: 1fr 1fr; }
+    .filters-sub {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;
     }
+    .filters-sub input { width: 112px; padding: 6px 9px; font-size: 0.8rem; }
+    @media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } }
 
     input, select, textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-family: inherit;
-      outline: none;
+      width: 100%; padding: 9px 11px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text); font-size: 0.84rem; font-family: inherit; outline: none;
     }
     input:focus, select:focus, textarea:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
     }
 
-    /* Table */
+    /* Table View */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th {
-      text-align: left;
-      padding: 9px 10px;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
+      text-align: left; padding: 9px 10px; font-size: 0.7rem; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap;
     }
-    td {
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
+    td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tr:last-child td { border-bottom: none; }
-    tbody tr:hover { background: rgba(59, 130, 246, 0.05); }
+    tbody tr:hover { background: rgba(59, 130, 246, 0.055); }
 
-    .book-title { font-weight: 700; display: block; }
-    .book-meta { font-size: 0.75rem; color: var(--muted); }
+    .book-title { font-weight: 700; display: block; cursor: pointer; color: var(--text); }
+    .book-title:hover { color: var(--primary); }
+    .book-meta { font-size: 0.74rem; color: var(--muted); }
 
     .tag {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      background: rgba(59, 130, 246, 0.14);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.28);
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 600;
+      background: rgba(59, 130, 246, 0.14); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.28);
     }
     [data-theme="light"] .tag { color: #1d4ed8; }
 
-    .stock-btn {
-      border: none;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .stock-btn { border: none; padding: 4px 10px; border-radius: 999px; font-size: 0.71rem; font-weight: 700; cursor: pointer; }
     .stock-in { background: rgba(16, 185, 129, 0.16); color: var(--success); }
     .stock-out { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
 
+    /* Card Grid View */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .book-card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.14s, border-color 0.15s;
+    }
+    .book-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .card-cover {
+      height: 58px; border-radius: 9px; padding: 8px 10px;
+      display: flex; align-items: flex-end; justify-content: space-between; color: #fff;
+      font-weight: 800; font-size: 0.85rem;
+      background: linear-gradient(135deg, #1d4ed8, #0891b2);
+    }
+    .card-cover.alt { background: linear-gradient(135deg, #4f46e5, #06b6d4); }
+    .card-cover.alt2 { background: linear-gradient(135deg, #0f766e, #2563eb); }
+
+    /* Loading shimmer */
+    .shimmer {
+      height: 16px; border-radius: 6px;
+      background: linear-gradient(90deg, var(--bg-elevated) 25%, rgba(148,163,184,0.14) 50%, var(--bg-elevated) 75%);
+      background-size: 200% 100%; animation: sh 1.2s infinite;
+    }
+    @keyframes sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
     .actions-cell { display: flex; gap: 5px; white-space: nowrap; }
+    .empty { text-align: center; padding: 38px 16px; color: var(--muted); }
 
-    .empty {
-      text-align: center;
-      padding: 38px 16px;
-      color: var(--muted);
-    }
-
-    /* Pagination */
     .pagination {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 0.82rem;
-      color: var(--muted);
-      flex-wrap: wrap;
-      gap: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 0.82rem; color: var(--muted); flex-wrap: wrap; gap: 8px;
     }
 
-    /* Genre bars */
+    /* Bars */
     .bar-row { margin-bottom: 10px; }
-    .bar-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.79rem;
-      margin-bottom: 4px;
-    }
-    .bar-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--primary), var(--accent));
-    }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--bg-elevated); overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.35s; }
+    .bar-fill.ok { background: linear-gradient(90deg, #10b981, #34d399); }
 
-    /* Activity log */
+    /* Logs */
     .log-list {
-      max-height: 250px;
-      overflow-y: auto;
-      font-family: "Consolas", "Courier New", monospace;
-      font-size: 0.72rem;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      max-height: 230px; overflow-y: auto; font-family: "Consolas", monospace;
+      font-size: 0.71rem; display: flex; flex-direction: column; gap: 6px;
     }
-    .log-item {
-      padding: 6px 8px;
-      border-radius: 7px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      word-break: break-all;
-    }
-    .m-badge {
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 4px;
-      color: #fff;
-      font-size: 0.66rem;
-      margin-right: 4px;
-    }
-    .m-GET { background: #15803d; }
-    .m-POST { background: #1d4ed8; }
-    .m-PUT, .m-PATCH { background: #b45309; }
-    .m-DELETE { background: #b91c1c; }
+    .log-item { padding: 6px 8px; border-radius: 7px; background: var(--bg-elevated); border: 1px solid var(--border); word-break: break-all; }
+    .m-badge { font-weight: 800; padding: 1px 5px; border-radius: 4px; color: #fff; font-size: 0.65rem; margin-right: 4px; }
+    .m-GET { background: #15803d; } .m-POST { background: #1d4ed8; }
+    .m-PUT, .m-PATCH { background: #b45309; } .m-DELETE { background: #b91c1c; }
 
-    /* Modal */
+    /* Modals */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.7);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-      backdrop-filter: blur(4px);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 100; backdrop-filter: blur(5px);
     }
-    .modal-backdrop.open { display: flex; }
-
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.14s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     .modal {
-      width: 100%;
-      max-width: 560px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-      max-height: 92vh;
-      overflow-y: auto;
+      width: 100%; max-width: 560px; background: var(--bg-elevated);
+      border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+      box-shadow: var(--shadow); max-height: 92vh; overflow-y: auto;
     }
+    .modal-sm { max-width: 410px; }
 
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .full { grid-column: 1 / -1; }
-    .field label {
-      display: block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding-top: 20px;
-    }
+    .field label { display: block; font-size: 0.74rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; padding-top: 20px; }
     .checkbox-row input { width: auto; }
 
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .detail-box { padding: 9px 11px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border); }
+    .detail-box .dl { font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .detail-box .dv { font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
+
     .form-error {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fca5a5;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      margin-top: 10px;
-      display: none;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5; padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; margin-top: 10px; display: none;
     }
     [data-theme="light"] .form-error { color: #b91c1c; }
 
-    /* Toast */
-    .toast-wrap {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 200;
-    }
+    .toast-wrap { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
     .toast {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--success);
-      padding: 10px 14px;
-      border-radius: 9px;
-      font-size: 0.82rem;
-      box-shadow: var(--shadow);
-      min-width: 240px;
+      background: var(--bg-elevated); border: 1px solid var(--border); border-left: 4px solid var(--success);
+      padding: 10px 14px; border-radius: 9px; font-size: 0.82rem; box-shadow: var(--shadow); min-width: 240px;
     }
     .toast.err { border-left-color: var(--danger); }
 
-    footer {
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 12px;
+    kbd {
+      font-family: Consolas, monospace; font-size: 0.68rem; padding: 1px 5px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--bg); color: var(--muted);
     }
+
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 14px; }
     footer a { color: var(--primary); text-decoration: none; }
   </style>
 </head>
@@ -466,8 +292,8 @@
       <div class="brand">
         <div class="logo">B</div>
         <div>
-          <h1>Online Bookstore Management</h1>
-          <p>CS 224 Web Technologies &bull; Node.js, Express &amp; MongoDB &bull; Muhammad Anas (24PWDSC0186)</p>
+          <h1>Bookstore Studio <span class="ver-badge">v2.1</span></h1>
+          <p>CS 224 Web Technologies &bull; Muhammad Anas (24PWDSC0186) &bull; UET Peshawar</p>
         </div>
       </div>
       <div class="header-actions">
@@ -481,43 +307,26 @@
     </header>
 
     <section class="kpi-grid">
-      <div class="kpi">
-        <div class="label">Total Books</div>
-        <div class="value" id="kpiTotal">—</div>
-        <div class="sub" id="kpiUnits">— units in inventory</div>
-      </div>
-      <div class="kpi">
-        <div class="label">In Stock</div>
-        <div class="value" style="color:var(--success)" id="kpiInStock">—</div>
-        <div class="sub" id="kpiOutStock">— out of stock</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Catalog Value</div>
-        <div class="value" style="color:var(--accent)" id="kpiValue">—</div>
-        <div class="sub">Active in-stock value</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Average Price</div>
-        <div class="value" id="kpiAvg">—</div>
-        <div class="sub" id="kpiRange">Min — / Max —</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Genres</div>
-        <div class="value" id="kpiGenres">—</div>
-        <div class="sub" id="kpiRating">Avg rating — ★</div>
-      </div>
+      <div class="kpi"><div class="label">Total Books</div><div class="value" id="kpiTotal">—</div><div class="sub" id="kpiUnits">— units in inventory</div></div>
+      <div class="kpi"><div class="label">In Stock</div><div class="value" style="color:var(--success)" id="kpiInStock">—</div><div class="sub" id="kpiOutStock">— out of stock</div></div>
+      <div class="kpi"><div class="label">Catalog Value</div><div class="value" style="color:var(--accent)" id="kpiValue">—</div><div class="sub">Active in-stock value</div></div>
+      <div class="kpi"><div class="label">Average Price</div><div class="value" id="kpiAvg">—</div><div class="sub" id="kpiRange">Min — / Max —</div></div>
+      <div class="kpi"><div class="label">Genres</div><div class="value" id="kpiGenres">—</div><div class="sub" id="kpiRating">Avg rating — ★</div></div>
     </section>
 
     <div class="layout-grid">
       <main>
         <div class="panel">
           <div class="panel-title">
-            <span>Book Catalog</span>
-            <span style="font-size:0.78rem; color:var(--muted)" id="catalogCount">Loading...</span>
+            <span>Book Catalog <span style="font-size:0.78rem; color:var(--muted); font-weight:500;" id="catalogCount">Loading...</span></span>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button class="btn btn-sm" id="viewTableBtn" type="button">Table</button>
+              <button class="btn btn-sm" id="viewGridBtn" type="button">Cards</button>
+            </div>
           </div>
 
           <div class="filters">
-            <input type="search" id="searchInput" placeholder="Search title, author, genre, ISBN..." />
+            <input type="search" id="searchInput" placeholder="Search title, author, genre, ISBN... (press /)" />
             <select id="genreFilter"><option value="">All Genres</option></select>
             <select id="stockFilter">
               <option value="">All Stock</option>
@@ -532,30 +341,35 @@
               <option value="-rating">Highest Rated</option>
             </select>
             <select id="limitSelect">
-              <option value="5">5 / page</option>
+              <option value="6">6 / page</option>
               <option value="10" selected>10 / page</option>
               <option value="20">20 / page</option>
             </select>
           </div>
 
-          <div class="table-wrap">
+          <div class="filters-sub">
+            <span class="book-meta">Price range:</span>
+            <input type="number" id="minPriceInput" min="0" step="0.01" placeholder="Min $" />
+            <span class="book-meta">to</span>
+            <input type="number" id="maxPriceInput" min="0" step="0.01" placeholder="Max $" />
+            <button class="btn btn-sm" id="resetBtn" type="button">Reset Filters</button>
+            <span class="book-meta" style="margin-left:auto;">Shortcuts: <kbd>/</kbd> search &bull; <kbd>Esc</kbd> close</span>
+          </div>
+
+          <div id="tableView" class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Book</th>
-                  <th>Genre</th>
-                  <th>Price</th>
-                  <th>Qty</th>
-                  <th>Rating</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>Book</th><th>Genre</th><th>Price</th><th>Qty</th><th>Rating</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
               <tbody id="booksBody">
-                <tr><td colspan="7" class="empty">Loading catalog...</td></tr>
+                <tr><td colspan="7"><div class="shimmer" style="margin:6px 0;"></div><div class="shimmer" style="width:75%; margin:6px 0;"></div></td></tr>
               </tbody>
             </table>
           </div>
+
+          <div id="gridView" class="card-grid" style="display:none;"></div>
 
           <div class="pagination">
             <span id="pageInfo">Page 1 of 1</span>
@@ -569,6 +383,12 @@
 
       <aside>
         <div class="panel">
+          <div class="panel-title"><span>Stock Health</span><span id="healthPct" class="book-meta">—</span></div>
+          <div class="bar-track" style="height:10px;"><div class="bar-fill ok" id="healthBar" style="width:0%;"></div></div>
+          <p class="book-meta" id="healthCaption" style="margin:6px 0 0;">Calculating inventory availability...</p>
+        </div>
+
+        <div class="panel">
           <div class="panel-title"><span>Genre Breakdown</span></div>
           <div id="genreBars"><p class="book-meta">No data yet.</p></div>
         </div>
@@ -578,9 +398,7 @@
             <span>Live API Activity</span>
             <button class="btn btn-sm" id="clearLogsBtn" type="button">Clear</button>
           </div>
-          <div class="log-list" id="logList">
-            <div class="book-meta">Waiting for requests...</div>
-          </div>
+          <div class="log-list" id="logList"><div class="book-meta">Waiting for requests...</div></div>
         </div>
       </aside>
     </div>
@@ -588,8 +406,9 @@
     <footer>
       <a href="/api/docs">Interactive API Explorer</a> &bull;
       <a href="/api/openapi.json" target="_blank">OpenAPI 3.0 Spec</a> &bull;
-      <a href="/api/health" target="_blank">Health Endpoint</a> &bull;
-      <a href="/api/books/stats" target="_blank">Stats Aggregation</a>
+      <a href="/api/health" target="_blank">Health Check</a> &bull;
+      <a href="/api/books/stats" target="_blank">Stats Aggregation</a> &bull;
+      <a href="https://github.com/MuhammadAnas816/Online-Bookstore-Management-API" target="_blank">GitHub Repo</a>
     </footer>
   </div>
 
@@ -598,58 +417,53 @@
     <div class="modal">
       <div class="panel-title" style="margin-bottom:14px;">
         <span id="modalTitle">Add New Book</span>
-        <button class="btn btn-sm" id="closeModalBtn" type="button">✕</button>
+        <button class="btn btn-sm" data-close="bookModal" type="button">✕</button>
       </div>
       <form id="bookForm">
         <input type="hidden" id="bookId" />
         <div class="form-grid">
-          <div class="field full">
-            <label for="fTitle">Title *</label>
-            <input id="fTitle" required maxlength="200" placeholder="e.g. Clean Code" />
-          </div>
-          <div class="field">
-            <label for="fAuthor">Author *</label>
-            <input id="fAuthor" required maxlength="120" placeholder="e.g. Robert C. Martin" />
-          </div>
-          <div class="field">
-            <label for="fGenre">Genre</label>
-            <input id="fGenre" maxlength="60" placeholder="e.g. Programming" />
-          </div>
-          <div class="field">
-            <label for="fPrice">Price ($) *</label>
-            <input id="fPrice" type="number" step="0.01" min="0" required placeholder="34.99" />
-          </div>
-          <div class="field">
-            <label for="fQuantity">Quantity</label>
-            <input id="fQuantity" type="number" step="1" min="0" value="1" />
-          </div>
-          <div class="field">
-            <label for="fRating">Rating (0–5)</label>
-            <input id="fRating" type="number" step="0.1" min="0" max="5" value="4.5" />
-          </div>
-          <div class="field">
-            <label for="fDate">Published Date</label>
-            <input id="fDate" type="date" />
-          </div>
-          <div class="field">
-            <label for="fIsbn">ISBN</label>
-            <input id="fIsbn" maxlength="32" placeholder="978-0132350884" />
-          </div>
-          <div class="field checkbox-row">
-            <input id="fInStock" type="checkbox" checked />
-            <label for="fInStock" style="margin:0; color:var(--text);">In Stock</label>
-          </div>
-          <div class="field full">
-            <label for="fDescription">Description</label>
-            <textarea id="fDescription" rows="3" maxlength="2000" placeholder="Short summary of the book..."></textarea>
-          </div>
+          <div class="field full"><label for="fTitle">Title *</label><input id="fTitle" required maxlength="200" placeholder="e.g. Clean Code" /></div>
+          <div class="field"><label for="fAuthor">Author *</label><input id="fAuthor" required maxlength="120" placeholder="e.g. Robert C. Martin" /></div>
+          <div class="field"><label for="fGenre">Genre</label><input id="fGenre" maxlength="60" placeholder="e.g. Programming" /></div>
+          <div class="field"><label for="fPrice">Price ($) *</label><input id="fPrice" type="number" step="0.01" min="0" required placeholder="34.99" /></div>
+          <div class="field"><label for="fQuantity">Quantity</label><input id="fQuantity" type="number" step="1" min="0" value="1" /></div>
+          <div class="field"><label for="fRating">Rating (0–5)</label><input id="fRating" type="number" step="0.1" min="0" max="5" value="4.5" /></div>
+          <div class="field"><label for="fDate">Published Date</label><input id="fDate" type="date" /></div>
+          <div class="field"><label for="fIsbn">ISBN</label><input id="fIsbn" maxlength="32" placeholder="978-0132350884" /></div>
+          <div class="field checkbox-row"><input id="fInStock" type="checkbox" checked /><label for="fInStock" style="margin:0; color:var(--text);">In Stock</label></div>
+          <div class="field full"><label for="fDescription">Description</label><textarea id="fDescription" rows="3" maxlength="2000" placeholder="Short summary of the book..."></textarea></div>
         </div>
         <div class="form-error" id="formError"></div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
-          <button class="btn" id="cancelModalBtn" type="button">Cancel</button>
+          <button class="btn" data-close="bookModal" type="button">Cancel</button>
           <button class="btn btn-primary" id="saveBtn" type="submit">Save Book</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Detail View Modal -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span id="detailTitle">Book Details</span>
+        <button class="btn btn-sm" data-close="detailModal" type="button">✕</button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-backdrop" id="deleteModal">
+    <div class="modal modal-sm">
+      <div class="panel-title"><span>Confirm Deletion</span><button class="btn btn-sm" data-close="deleteModal" type="button">✕</button></div>
+      <p style="font-size:0.88rem; color:var(--muted); margin:0 0 16px;">
+        Are you sure you want to permanently delete <strong style="color:var(--text);" id="deleteBookTitle">this book</strong> from MongoDB?
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" data-close="deleteModal" type="button">Cancel</button>
+        <button class="btn btn-danger-solid" id="confirmDeleteBtn" type="button">Delete Permanently</button>
+      </div>
     </div>
   </div>
 
@@ -657,26 +471,28 @@
 
   <script>
     const state = {
-      page: 1,
-      limit: 10,
-      sort: '-createdAt',
-      q: '',
-      genre: '',
-      inStock: '',
-      books: [],
+      page: 1, limit: 10, sort: '-createdAt', q: '', genre: '',
+      inStock: '', minPrice: '', maxPrice: '',
+      view: localStorage.getItem('bs_view') || 'table',
+      books: [], pendingDeleteId: null,
     };
 
     const $ = (id) => document.getElementById(id);
-
-    const esc = (str) =>
-      String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+    // Restore saved theme
+    const savedTheme = localStorage.getItem('bs_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    $('themeBtn').innerHTML = savedTheme === 'dark' ? '&#9790;' : '&#9728;';
+
+    function applyViewMode() {
+      const isGrid = state.view === 'grid';
+      $('tableView').style.display = isGrid ? 'none' : 'block';
+      $('gridView').style.display = isGrid ? 'grid' : 'none';
+      $('viewTableBtn').classList.toggle('btn-active', !isGrid);
+      $('viewGridBtn').classList.toggle('btn-active', isGrid);
+    }
 
     function toast(msg, isErr = false) {
       const el = document.createElement('div');
@@ -686,19 +502,18 @@
       setTimeout(() => el.remove(), 3400);
     }
 
+    function closeModal(id) { $(id).classList.remove('open'); }
+    function closeAllModals() {
+      ['bookModal', 'detailModal', 'deleteModal'].forEach(closeModal);
+    }
+
     function addLog(method, url, status, ms, reqId) {
       const list = $('logList');
-      if (list.children.length === 1 && list.firstElementChild.classList.contains('book-meta')) {
-        list.innerHTML = '';
-      }
+      if (list.children.length === 1 && list.firstElementChild.classList.contains('book-meta')) list.innerHTML = '';
       const item = document.createElement('div');
       item.className = 'log-item';
       const color = status >= 400 ? 'var(--danger)' : 'var(--success)';
-      item.innerHTML =
-        `<span class="m-badge m-${esc(method)}">${esc(method)}</span>` +
-        `<span>${esc(url)}</span> ` +
-        `<strong style="color:${color}">${esc(status)}</strong> ` +
-        `<span style="color:var(--muted)">(${ms}ms${reqId ? ` · ${esc(reqId)}` : ''})</span>`;
+      item.innerHTML = `<span class="m-badge m-${esc(method)}">${esc(method)}</span><span>${esc(url)}</span> <strong style="color:${color}">${esc(status)}</strong> <span style="color:var(--muted)">(${ms}ms${reqId ? ` · ${esc(reqId)}` : ''})</span>`;
       list.prepend(item);
       while (list.children.length > 25) list.lastElementChild.remove();
     }
@@ -708,15 +523,11 @@
       const t0 = performance.now();
       const res = await fetch(url, {
         ...options,
-        headers: {
-          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-          ...(options.headers || {}),
-        },
+        headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) },
       });
       const ms = Math.round(performance.now() - t0);
-      const reqId = res.headers.get('X-Request-Id') || '';
       const json = await res.json().catch(() => ({}));
-      addLog(method, url, res.status, ms, reqId);
+      addLog(method, url, res.status, ms, res.headers.get('X-Request-Id') || '');
       if (!res.ok) {
         const msg = Array.isArray(json.details)
           ? json.details.map((d) => (typeof d === 'string' ? d : `#${d.index}: ${d.errors.join(', ')}`)).join(' | ')
@@ -726,32 +537,27 @@
       return json;
     }
 
-    function buildQuery() {
+    function buildQuery({ includePaging = true } = {}) {
       const p = new URLSearchParams();
-      p.set('page', String(state.page));
-      p.set('limit', String(state.limit));
-      p.set('sort', state.sort);
+      if (includePaging) {
+        p.set('page', String(state.page));
+        p.set('limit', String(state.limit));
+        p.set('sort', state.sort);
+      }
       if (state.q) p.set('q', state.q);
       if (state.genre) p.set('genre', state.genre);
       if (state.inStock !== '') p.set('inStock', state.inStock);
+      if (state.minPrice !== '') p.set('minPrice', state.minPrice);
+      if (state.maxPrice !== '') p.set('maxPrice', state.maxPrice);
       return p.toString();
-    }
-
-    function updateExportLink() {
-      const p = new URLSearchParams();
-      if (state.q) p.set('q', state.q);
-      if (state.genre) p.set('genre', state.genre);
-      if (state.inStock !== '') p.set('inStock', state.inStock);
-      const qs = p.toString();
-      $('exportBtn').href = `/api/books/export/csv${qs ? `?${qs}` : ''}`;
     }
 
     async function loadHealth() {
       try {
         const res = await apiFetch('/api/health');
-        const connected = res.database === 'connected';
-        $('dbDot').className = `dot ${connected ? 'ok' : 'err'}`;
-        $('dbStatus').textContent = connected ? 'MongoDB Connected' : `DB: ${res.database}`;
+        const ok = res.database === 'connected';
+        $('dbDot').className = `dot ${ok ? 'ok' : 'err'}`;
+        $('dbStatus').textContent = ok ? `MongoDB Connected` : `DB: ${res.database}`;
       } catch {
         $('dbDot').className = 'dot err';
         $('dbStatus').textContent = 'Offline';
@@ -771,97 +577,109 @@
         $('kpiGenres').textContent = data.totalGenres;
         $('kpiRating').textContent = `Avg rating ${data.averageRating} ★`;
 
-        // Update genre filter options safely
-        const currentGenre = state.genre;
+        const pct = data.totalBooks > 0 ? Math.round((data.inStockCount / data.totalBooks) * 100) : 0;
+        $('healthPct').textContent = `${pct}%`;
+        $('healthBar').style.width = `${pct}%`;
+        $('healthCaption').textContent = data.totalBooks > 0
+          ? `${data.inStockCount} of ${data.totalBooks} titles available for sale.`
+          : 'No books in catalog yet.';
+
         const select = $('genreFilter');
+        const cur = state.genre;
         select.innerHTML = '<option value="">All Genres</option>';
         data.genres.forEach((g) => {
           const opt = document.createElement('option');
           opt.value = g.genre;
           opt.textContent = `${g.genre} (${g.count})`;
-          if (g.genre === currentGenre) opt.selected = true;
+          if (g.genre === cur) opt.selected = true;
           select.appendChild(opt);
         });
 
-        // Render genre bars
         const bars = $('genreBars');
         if (data.genres.length === 0) {
           bars.innerHTML = '<p class="book-meta">Add books or click "Seed Samples" to view analytics.</p>';
         } else {
           const maxCount = Math.max(...data.genres.map((g) => g.count), 1);
-          bars.innerHTML = data.genres
-            .map((g) => {
-              const pct = Math.round((g.count / maxCount) * 100);
-              return `
-                <div class="bar-row">
-                  <div class="bar-head">
-                    <span><strong>${esc(g.genre)}</strong></span>
-                    <span style="color:var(--muted)">${g.count} · avg ${money(g.averagePrice)}</span>
-                  </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-                </div>`;
-            })
-            .join('');
+          bars.innerHTML = data.genres.map((g) => `
+            <div class="bar-row">
+              <div class="bar-head"><span><strong>${esc(g.genre)}</strong></span><span style="color:var(--muted)">${g.count} · avg ${money(g.averagePrice)}</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.round((g.count / maxCount) * 100)}%"></div></div>
+            </div>`).join('');
         }
       } catch (err) {
         toast(`Stats error: ${err.message}`, true);
       }
     }
 
+    function renderBooks(books) {
+      const tbody = $('booksBody');
+      const grid = $('gridView');
+
+      if (books.length === 0) {
+        const emptyHtml = 'No books match your filter. Click <strong>+ Add Book</strong> or <strong>Seed Samples</strong>!';
+        tbody.innerHTML = `<tr><td colspan="7" class="empty">${emptyHtml}</td></tr>`;
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">${emptyHtml}</div>`;
+        return;
+      }
+
+      tbody.innerHTML = books.map((b) => `
+        <tr>
+          <td>
+            <span class="book-title" data-action="view" data-id="${esc(b._id)}">${esc(b.title)}</span>
+            <span class="book-meta">by ${esc(b.author)}${b.isbn ? ` · ISBN ${esc(b.isbn)}` : ''}</span>
+          </td>
+          <td><span class="tag">${esc(b.genre || 'General')}</span></td>
+          <td><strong>${money(b.price)}</strong></td>
+          <td>${esc(b.quantity ?? 1)}</td>
+          <td>${b.rating ? `${esc(b.rating)} ★` : '—'}</td>
+          <td><button class="stock-btn ${b.inStock ? 'stock-in' : 'stock-out'}" data-action="toggle" data-id="${esc(b._id)}" data-stock="${b.inStock}">${b.inStock ? 'In Stock' : 'Out of Stock'}</button></td>
+          <td><div class="actions-cell">
+            <button class="btn btn-sm" data-action="view" data-id="${esc(b._id)}">View</button>
+            <button class="btn btn-sm" data-action="edit" data-id="${esc(b._id)}">Edit</button>
+            <button class="btn btn-sm btn-danger" data-action="delete" data-id="${esc(b._id)}">Delete</button>
+          </div></td>
+        </tr>`).join('');
+
+      grid.innerHTML = books.map((b, i) => `
+        <div class="book-card">
+          <div class="card-cover ${i % 3 === 1 ? 'alt' : i % 3 === 2 ? 'alt2' : ''}">
+            <span>${esc(b.genre || 'General')}</span>
+            <span>${b.rating ? `${esc(b.rating)} ★` : ''}</span>
+          </div>
+          <span class="book-title" data-action="view" data-id="${esc(b._id)}">${esc(b.title)}</span>
+          <span class="book-meta">by ${esc(b.author)}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto;">
+            <strong style="font-size:1.05rem;">${money(b.price)}</strong>
+            <button class="stock-btn ${b.inStock ? 'stock-in' : 'stock-out'}" data-action="toggle" data-id="${esc(b._id)}" data-stock="${b.inStock}">${b.inStock ? 'In Stock' : 'Out'}</button>
+          </div>
+          <div class="actions-cell" style="margin-top:4px;">
+            <button class="btn btn-sm" style="flex:1;" data-action="edit" data-id="${esc(b._id)}">Edit</button>
+            <button class="btn btn-sm btn-danger" style="flex:1;" data-action="delete" data-id="${esc(b._id)}">Delete</button>
+          </div>
+        </div>`).join('');
+    }
+
     async function loadBooks() {
-      updateExportLink();
+      const exportQs = buildQuery({ includePaging: false });
+      $('exportBtn').href = `/api/books/export/csv${exportQs ? `?${exportQs}` : ''}`;
       try {
         const res = await apiFetch(`/api/books?${buildQuery()}`);
         state.books = res.data;
         const p = res.pagination;
-        $('catalogCount').textContent = `${p.totalBooks} book(s) found`;
+        $('catalogCount').textContent = `· ${p.totalBooks} book(s)`;
         $('pageInfo').textContent = `Page ${p.currentPage} of ${Math.max(p.totalPages, 1)}`;
         $('prevBtn').disabled = !p.hasPrevPage;
         $('nextBtn').disabled = !p.hasNextPage;
-
-        const tbody = $('booksBody');
-        if (res.data.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="7" class="empty">No books match your filter. Click <strong>+ Add Book</strong> or <strong>Seed Samples</strong>!</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = res.data
-          .map(
-            (b) => `
-          <tr>
-            <td>
-              <span class="book-title">${esc(b.title)}</span>
-              <span class="book-meta">by ${esc(b.author)}${b.isbn ? ` · ISBN ${esc(b.isbn)}` : ''}</span>
-            </td>
-            <td><span class="tag">${esc(b.genre || 'General')}</span></td>
-            <td><strong>${money(b.price)}</strong></td>
-            <td>${esc(b.quantity ?? 1)}</td>
-            <td>${b.rating ? `${esc(b.rating)} ★` : '—'}</td>
-            <td>
-              <button class="stock-btn ${b.inStock ? 'stock-in' : 'stock-out'}" data-action="toggle" data-id="${esc(b._id)}" data-stock="${b.inStock}" title="Click to toggle stock status">
-                ${b.inStock ? 'In Stock' : 'Out of Stock'}
-              </button>
-            </td>
-            <td>
-              <div class="actions-cell">
-                <button class="btn btn-sm" data-action="edit" data-id="${esc(b._id)}">Edit</button>
-                <button class="btn btn-sm btn-danger" data-action="delete" data-id="${esc(b._id)}">Delete</button>
-              </div>
-            </td>
-          </tr>`
-          )
-          .join('');
+        renderBooks(res.data);
       } catch (err) {
         $('booksBody').innerHTML = `<tr><td colspan="7" class="empty" style="color:var(--danger)">${esc(err.message)}</td></tr>`;
         toast(err.message, true);
       }
     }
 
-    async function refreshAll() {
-      await Promise.all([loadBooks(), loadStats()]);
-    }
+    async function refreshAll() { await Promise.all([loadBooks(), loadStats()]); }
 
-    function openModal(book = null) {
+    function openBookModal(book = null) {
       $('formError').style.display = 'none';
       $('bookForm').reset();
       $('bookId').value = book ? book._id : '';
@@ -879,121 +697,123 @@
         $('fDescription').value = book.description || '';
         $('fDate').value = book.publishedDate ? String(book.publishedDate).slice(0, 10) : '';
       } else {
-        $('fQuantity').value = 5;
-        $('fRating').value = 4.5;
-        $('fInStock').checked = true;
+        $('fQuantity').value = 5; $('fRating').value = 4.5; $('fInStock').checked = true;
       }
       $('bookModal').classList.add('open');
     }
 
-    function closeModal() {
-      $('bookModal').classList.remove('open');
+    function openDetailModal(book) {
+      $('detailTitle').textContent = book.title;
+      const pub = book.publishedDate ? new Date(book.publishedDate).toISOString().slice(0, 10) : '—';
+      const inv = book.inStock ? money((book.price || 0) * (book.quantity ?? 1)) : '$0.00';
+      $('detailContent').innerHTML = `
+        <p class="book-meta" style="margin:0 0 8px;">by <strong style="color:var(--text)">${esc(book.author)}</strong> · <span class="tag">${esc(book.genre || 'General')}</span></p>
+        <p style="font-size:0.88rem; margin:8px 0;">${esc(book.description || 'No description provided.')}</p>
+        <div class="detail-grid">
+          <div class="detail-box"><div class="dl">Price</div><div class="dv">${money(book.price)}</div></div>
+          <div class="detail-box"><div class="dl">Stock Value</div><div class="dv" style="color:var(--accent)">${inv}</div></div>
+          <div class="detail-box"><div class="dl">Quantity</div><div class="dv">${esc(book.quantity ?? 1)} units</div></div>
+          <div class="detail-box"><div class="dl">Rating</div><div class="dv">${book.rating ? `${esc(book.rating)} ★` : '—'}</div></div>
+          <div class="detail-box"><div class="dl">ISBN</div><div class="dv" style="font-size:0.8rem;">${esc(book.isbn || '—')}</div></div>
+          <div class="detail-box"><div class="dl">Published</div><div class="dv" style="font-size:0.8rem;">${esc(pub)}</div></div>
+        </div>
+        <div class="book-meta" style="margin-bottom:14px;">ID: <code>${esc(book._id)}</code></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn" id="detailEditBtn" type="button">Edit</button>
+          <button class="btn btn-danger" id="detailDeleteBtn" type="button">Delete</button>
+        </div>`;
+      $('detailEditBtn').onclick = () => { closeModal('detailModal'); openBookModal(book); };
+      $('detailDeleteBtn').onclick = () => { closeModal('detailModal'); openDeleteModal(book); };
+      $('detailModal').classList.add('open');
     }
 
-    // Events
-    let searchTimer;
-    $('searchInput').addEventListener('input', (e) => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => {
-        state.q = e.target.value.trim();
-        state.page = 1;
-        loadBooks();
-      }, 240);
-    });
-    $('genreFilter').addEventListener('change', (e) => {
-      state.genre = e.target.value;
-      state.page = 1;
-      loadBooks();
-    });
-    $('stockFilter').addEventListener('change', (e) => {
-      state.inStock = e.target.value;
-      state.page = 1;
-      loadBooks();
-    });
-    $('sortSelect').addEventListener('change', (e) => {
-      state.sort = e.target.value;
-      state.page = 1;
-      loadBooks();
-    });
-    $('limitSelect').addEventListener('change', (e) => {
-      state.limit = Number(e.target.value);
-      state.page = 1;
-      loadBooks();
-    });
-    $('prevBtn').addEventListener('click', () => {
-      if (state.page > 1) { state.page -= 1; loadBooks(); }
-    });
-    $('nextBtn').addEventListener('click', () => {
-      state.page += 1; loadBooks();
+    function openDeleteModal(book) {
+      state.pendingDeleteId = book._id;
+      $('deleteBookTitle').textContent = `"${book.title}"`;
+      $('deleteModal').classList.add('open');
+    }
+
+    async function handleCatalogClick(e) {
+      const target = e.target.closest('[data-action]');
+      if (!target) return;
+      const { action, id } = target.dataset;
+      const book = state.books.find((b) => b._id === id);
+      if (action === 'view' && book) openDetailModal(book);
+      else if (action === 'edit' && book) openBookModal(book);
+      else if (action === 'delete' && book) openDeleteModal(book);
+      else if (action === 'toggle') {
+        const nextStock = target.dataset.stock !== 'true';
+        try {
+          await apiFetch(`/api/books/${id}`, { method: 'PATCH', body: JSON.stringify({ inStock: nextStock }) });
+          toast(`Marked as ${nextStock ? 'In Stock' : 'Out of Stock'}`);
+          await refreshAll();
+        } catch (err) { toast(err.message, true); }
+      }
+    }
+
+    $('booksBody').addEventListener('click', handleCatalogClick);
+    $('gridView').addEventListener('click', handleCatalogClick);
+
+    $('confirmDeleteBtn').addEventListener('click', async () => {
+      if (!state.pendingDeleteId) return;
+      try {
+        await apiFetch(`/api/books/${state.pendingDeleteId}`, { method: 'DELETE' });
+        closeModal('deleteModal');
+        state.pendingDeleteId = null;
+        toast('Book deleted permanently!');
+        await refreshAll();
+      } catch (err) { toast(err.message, true); }
     });
 
-    $('addBtn').addEventListener('click', () => openModal(null));
-    $('closeModalBtn').addEventListener('click', closeModal);
-    $('cancelModalBtn').addEventListener('click', closeModal);
-    $('bookModal').addEventListener('click', (e) => {
-      if (e.target === $('bookModal')) closeModal();
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    ['bookModal', 'detailModal', 'deleteModal'].forEach((id) => {
+      $(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); });
     });
 
+    // Filters & View Controls
+    let timer;
+    const debounceLoad = (fn) => { clearTimeout(timer); timer = setTimeout(() => { fn(); state.page = 1; loadBooks(); }, 240); };
+    $('searchInput').addEventListener('input', (e) => debounceLoad(() => { state.q = e.target.value.trim(); }));
+    $('minPriceInput').addEventListener('input', (e) => debounceLoad(() => { state.minPrice = e.target.value.trim(); }));
+    $('maxPriceInput').addEventListener('input', (e) => debounceLoad(() => { state.maxPrice = e.target.value.trim(); }));
+    $('genreFilter').addEventListener('change', (e) => { state.genre = e.target.value; state.page = 1; loadBooks(); });
+    $('stockFilter').addEventListener('change', (e) => { state.inStock = e.target.value; state.page = 1; loadBooks(); });
+    $('sortSelect').addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; loadBooks(); });
+    $('limitSelect').addEventListener('change', (e) => { state.limit = Number(e.target.value); state.page = 1; loadBooks(); });
+    $('resetBtn').addEventListener('click', () => {
+      state.q = ''; state.genre = ''; state.inStock = ''; state.minPrice = ''; state.maxPrice = '';
+      state.sort = '-createdAt'; state.page = 1;
+      $('searchInput').value = ''; $('genreFilter').value = ''; $('stockFilter').value = '';
+      $('minPriceInput').value = ''; $('maxPriceInput').value = ''; $('sortSelect').value = '-createdAt';
+      loadBooks();
+    });
+    $('viewTableBtn').addEventListener('click', () => { state.view = 'table'; localStorage.setItem('bs_view', 'table'); applyViewMode(); });
+    $('viewGridBtn').addEventListener('click', () => { state.view = 'grid'; localStorage.setItem('bs_view', 'grid'); applyViewMode(); });
+    $('prevBtn').addEventListener('click', () => { if (state.page > 1) { state.page -= 1; loadBooks(); } });
+    $('nextBtn').addEventListener('click', () => { state.page += 1; loadBooks(); });
+
+    $('addBtn').addEventListener('click', () => openBookModal(null));
     $('bookForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       $('formError').style.display = 'none';
       const id = $('bookId').value;
       const payload = {
-        title: $('fTitle').value.trim(),
-        author: $('fAuthor').value.trim(),
-        genre: $('fGenre').value.trim() || 'General',
-        price: Number($('fPrice').value),
-        quantity: Number($('fQuantity').value || 0),
-        rating: Number($('fRating').value || 0),
-        isbn: $('fIsbn').value.trim(),
-        description: $('fDescription').value.trim(),
-        inStock: $('fInStock').checked,
-        publishedDate: $('fDate').value || null,
+        title: $('fTitle').value.trim(), author: $('fAuthor').value.trim(),
+        genre: $('fGenre').value.trim() || 'General', price: Number($('fPrice').value),
+        quantity: Number($('fQuantity').value || 0), rating: Number($('fRating').value || 0),
+        isbn: $('fIsbn').value.trim(), description: $('fDescription').value.trim(),
+        inStock: $('fInStock').checked, publishedDate: $('fDate').value || null,
       };
       try {
-        if (id) {
-          await apiFetch(`/api/books/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-          toast('Book updated successfully!');
-        } else {
-          await apiFetch('/api/books', { method: 'POST', body: JSON.stringify(payload) });
-          toast('Book added successfully!');
-        }
-        closeModal();
+        await apiFetch(id ? `/api/books/${id}` : '/api/books', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+        closeModal('bookModal');
+        toast(id ? 'Book updated!' : 'Book added!');
         await refreshAll();
       } catch (err) {
         $('formError').textContent = err.message;
         $('formError').style.display = 'block';
-      }
-    });
-
-    $('booksBody').addEventListener('click', async (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-      const { action, id } = btn.dataset;
-      if (action === 'edit') {
-        const book = state.books.find((b) => b._id === id);
-        if (book) openModal(book);
-      } else if (action === 'toggle') {
-        const nextStock = btn.dataset.stock !== 'true';
-        try {
-          await apiFetch(`/api/books/${id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ inStock: nextStock }),
-          });
-          toast(`Marked as ${nextStock ? 'In Stock' : 'Out of Stock'}`);
-          await refreshAll();
-        } catch (err) {
-          toast(err.message, true);
-        }
-      } else if (action === 'delete') {
-        if (!confirm('Delete this book permanently from MongoDB?')) return;
-        try {
-          await apiFetch(`/api/books/${id}`, { method: 'DELETE' });
-          toast('Book deleted!');
-          await refreshAll();
-        } catch (err) {
-          toast(err.message, true);
-        }
       }
     });
 
@@ -1009,28 +829,28 @@
       try {
         $('seedBtn').disabled = true;
         await apiFetch('/api/books/bulk', { method: 'POST', body: JSON.stringify({ books: samples }) });
-        toast('Seeded 6 sample books via POST /api/books/bulk!');
-        state.page = 1;
-        await refreshAll();
-      } catch (err) {
-        toast(err.message, true);
-      } finally {
-        $('seedBtn').disabled = false;
-      }
+        toast('Seeded 6 sample books!');
+        state.page = 1; await refreshAll();
+      } catch (err) { toast(err.message, true); }
+      finally { $('seedBtn').disabled = false; }
     });
 
-    $('clearLogsBtn').addEventListener('click', () => {
-      $('logList').innerHTML = '<div class="book-meta">Log cleared.</div>';
-    });
-
+    $('clearLogsBtn').addEventListener('click', () => { $('logList').innerHTML = '<div class="book-meta">Log cleared.</div>'; });
     $('themeBtn').addEventListener('click', () => {
-      const root = document.documentElement;
-      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('bs_theme', next);
       $('themeBtn').innerHTML = next === 'dark' ? '&#9790;' : '&#9728;';
     });
 
-    // Boot
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllModals();
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault(); $('searchInput').focus();
+      }
+    });
+
+    applyViewMode();
     loadHealth();
     refreshAll();
   </script>

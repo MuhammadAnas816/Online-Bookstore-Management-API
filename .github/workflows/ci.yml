@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check openapi.js
+          node --check models/Book.js
+          node --check routes/books.js
+          node --check middleware/logger.js
+          node --check middleware/errorHandler.js
+          node --check middleware/security.js
+
+      - name: Validate JSON files
+        run: |
+          node -e "['package.json','vercel.json','postman_collection.json'].forEach(f => JSON.parse(require('fs').readFileSync(f,'utf8')))"
+
+      - name: Run automated test suite
+        run: npm test

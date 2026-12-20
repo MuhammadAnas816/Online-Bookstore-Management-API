@@ -6,7 +6,7 @@ const buildOpenApiSpec = (baseUrl) => ({
   openapi: '3.0.3',
   info: {
     title: 'Online Bookstore Management API',
-    version: '2.0.0',
+    version: '2.1.0',
     description:
       'Advanced RESTful API built with Node.js, Express, and MongoDB (Mongoose). Includes full CRUD, partial PATCH updates, bulk insert, aggregation analytics, full-text search, multi-filter sorting, pagination, CSV export, request tracing, security headers, CORS, and rate limiting.',
     contact: {

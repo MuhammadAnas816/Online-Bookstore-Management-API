@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Online Bookstore Management API v2.0 (CS 224)",
+    "name": "Online Bookstore Management API v2.1 (CS 224)",
     "description": "Advanced Postman collection for CS 224 Assignment No. 02 — includes CRUD, PATCH, Bulk Insert, Aggregation Stats, Genres, CSV Export, Search, Filtering, Sorting, Pagination & Error Cases.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
