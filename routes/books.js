@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Book = require('../models/Book');
+const { requireOwner, protectWriteRoutes } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -350,6 +351,7 @@ router.get('/stats', async (_req, res, next) => {
 
     return res.status(200).json({
       success: true,
+      currency: 'PKR',
       data: {
         totalBooks: raw.totalBooks,
         inStockCount: raw.inStockCount,
@@ -421,7 +423,7 @@ router.get('/export/csv', async (req, res, next) => {
       'Title',
       'Author',
       'Genre',
-      'Price',
+      'Price (PKR)',
       'Quantity',
       'In Stock',
       'Rating',
@@ -458,10 +460,47 @@ router.get('/export/csv', async (req, res, next) => {
 });
 
 /**
- * POST /api/books/bulk
- * Bulk creates up to 50 validated books in a single request.
+ * POST /api/books/convert-currency
+ * Owner-only utility to multiply all existing book prices by an exchange rate (e.g., USD -> PKR).
  */
-router.post('/bulk', async (req, res, next) => {
+router.post('/convert-currency', requireOwner, async (req, res, next) => {
+  try {
+    const rawRate = req.body?.rate;
+    const rate = rawRate === undefined ? 278 : Number(rawRate);
+
+    if (!Number.isFinite(rate) || rate <= 0 || rate > 10000) {
+      return res.status(400).json({
+        success: false,
+        error: 'Bad Request',
+        message: 'rate must be a positive number between 0 and 10000',
+      });
+    }
+
+    const result = await Book.updateMany({}, [
+      {
+        $set: {
+          price: { $round: [{ $multiply: ['$price', rate] }, 0] },
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: `Converted ${result.modifiedCount} book price(s) using rate ×${rate} to PKR`,
+      currency: 'PKR',
+      rate,
+      modifiedCount: result.modifiedCount,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * POST /api/books/bulk
+ * Bulk creates up to 50 validated books in a single request (owner-protected).
+ */
+router.post('/bulk', protectWriteRoutes, async (req, res, next) => {
   try {
     const rawItems = Array.isArray(req.body) ? req.body : req.body?.books;
 
@@ -573,6 +612,7 @@ router.get('/', async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
+      currency: 'PKR',
       count: books.length,
       sort: sortKey,
       pagination: {
@@ -623,7 +663,7 @@ router.get('/:id', async (req, res, next) => {
  * POST /api/books
  * Add a new book to the store.
  */
-router.post('/', async (req, res, next) => {
+router.post('/', protectWriteRoutes, async (req, res, next) => {
   try {
     const { errors, data } = validateBookPayload(req.body);
 
@@ -652,7 +692,7 @@ router.post('/', async (req, res, next) => {
  * PUT /api/books/:id
  * Full update of an existing book by its MongoDB ID (validates all required fields).
  */
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', protectWriteRoutes, async (req, res, next) => {
   try {
     if (!ensureValidObjectId(req.params.id, res)) {
       return undefined;
@@ -697,7 +737,7 @@ router.put('/:id', async (req, res, next) => {
  * PATCH /api/books/:id
  * Partial update of an existing book (e.g., toggle inStock or adjust price/quantity).
  */
-router.patch('/:id', async (req, res, next) => {
+router.patch('/:id', protectWriteRoutes, async (req, res, next) => {
   try {
     if (!ensureValidObjectId(req.params.id, res)) {
       return undefined;
@@ -742,7 +782,7 @@ router.patch('/:id', async (req, res, next) => {
  * DELETE /api/books/:id
  * Delete a book by its MongoDB ID.
  */
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', protectWriteRoutes, async (req, res, next) => {
   try {
     if (!ensureValidObjectId(req.params.id, res)) {
       return undefined;

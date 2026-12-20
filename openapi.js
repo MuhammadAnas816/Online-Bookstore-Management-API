@@ -1,17 +1,14 @@
 /**
- * OpenAPI 3.0.3 Specification for the Online Bookstore Management API.
+ * OpenAPI 3.0.3 Specification for BookVault — Online Bookstore Management API.
  * Served dynamically at GET /api/openapi.json.
  */
 const buildOpenApiSpec = (baseUrl) => ({
   openapi: '3.0.3',
   info: {
-    title: 'Online Bookstore Management API',
-    version: '2.1.0',
+    title: 'BookVault — Bookstore Management API',
+    version: '3.0.0',
     description:
-      'Advanced RESTful API built with Node.js, Express, and MongoDB (Mongoose). Includes full CRUD, partial PATCH updates, bulk insert, aggregation analytics, full-text search, multi-filter sorting, pagination, CSV export, request tracing, security headers, CORS, and rate limiting.',
-    contact: {
-      name: 'Muhammad Anas (24PWDSC0186) — UET Peshawar',
-    },
+      'Commercial-grade RESTful Bookstore Inventory & Pricing API built with Node.js, Express, and MongoDB. Prices are denominated in Pakistani Rupees (PKR). Includes HMAC-SHA256 Owner Authentication, CRUD, PATCH, bulk insert, currency conversion, aggregation analytics, search, sorting, pagination, and CSV export.',
   },
   servers: [
     {
@@ -20,54 +17,88 @@ const buildOpenApiSpec = (baseUrl) => ({
     },
   ],
   tags: [
-    { name: 'System', description: 'Overview, health check & API spec' },
-    { name: 'Books', description: 'CRUD, search, filtering, sorting & pagination' },
-    { name: 'Analytics & Utilities', description: 'Aggregated statistics, genres, bulk insert & CSV export' },
+    { name: 'Auth', description: 'Store owner authentication & session management' },
+    { name: 'System', description: 'Health check & diagnostics' },
+    { name: 'Books', description: 'Catalog CRUD, search, filtering, sorting & pagination' },
+    { name: 'Analytics & Utilities', description: 'PKR stats, genres, bulk insert, currency conversion & CSV export' },
   ],
   paths: {
+    '/api/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Sign in as store owner and receive a signed Bearer token',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'password'],
+                properties: {
+                  email: { type: 'string', example: 'admin@bookvault.pk' },
+                  password: { type: 'string', example: 'BookVault@2026' },
+                },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'Authenticated' }, 401: { description: 'Invalid credentials' } },
+      },
+    },
+    '/api/auth/me': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Get authenticated owner session profile',
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Owner session valid' }, 401: { description: 'Unauthorized' } },
+      },
+    },
+    '/api/auth/logout': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Sign out current owner session',
+        responses: { 200: { description: 'Signed out' } },
+      },
+    },
     '/api/health': {
       get: {
         tags: ['System'],
         summary: 'Health & database connectivity check',
-        responses: { 200: { description: 'Server status, uptime, memory, and MongoDB state' } },
+        responses: { 200: { description: 'Server status, uptime, memory, currency & MongoDB state' } },
       },
     },
     '/api/books': {
       get: {
         tags: ['Books'],
-        summary: 'List books with search, filtering, sorting & pagination',
+        summary: 'List books with search, PKR price filtering, sorting & pagination',
         parameters: [
-          { name: 'q', in: 'query', schema: { type: 'string' }, description: 'Full keyword search across title, author, genre, ISBN, description' },
-          { name: 'author', in: 'query', schema: { type: 'string' }, description: 'Case-insensitive author filter' },
-          { name: 'genre', in: 'query', schema: { type: 'string' }, description: 'Case-insensitive genre filter' },
-          { name: 'title', in: 'query', schema: { type: 'string' }, description: 'Case-insensitive title filter' },
-          { name: 'inStock', in: 'query', schema: { type: 'boolean' }, description: 'Filter by stock status' },
-          { name: 'minPrice', in: 'query', schema: { type: 'number' }, description: 'Minimum price filter' },
-          { name: 'maxPrice', in: 'query', schema: { type: 'number' }, description: 'Maximum price filter' },
-          { name: 'sort', in: 'query', schema: { type: 'string', default: '-createdAt' }, description: 'Sort field (prefix with - for descending)' },
+          { name: 'q', in: 'query', schema: { type: 'string' } },
+          { name: 'author', in: 'query', schema: { type: 'string' } },
+          { name: 'genre', in: 'query', schema: { type: 'string' } },
+          { name: 'inStock', in: 'query', schema: { type: 'boolean' } },
+          { name: 'minPrice', in: 'query', schema: { type: 'number' }, description: 'Minimum price (PKR)' },
+          { name: 'maxPrice', in: 'query', schema: { type: 'number' }, description: 'Maximum price (PKR)' },
+          { name: 'sort', in: 'query', schema: { type: 'string', default: '-createdAt' } },
           { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 10, maximum: 100 } },
         ],
-        responses: { 200: { description: 'Paginated list of books' }, 400: { description: 'Invalid query parameter' } },
+        responses: { 200: { description: 'Paginated catalog in PKR' }, 400: { description: 'Invalid query parameter' } },
       },
       post: {
         tags: ['Books'],
-        summary: 'Create a new book',
+        summary: 'Create a new book (owner auth required)',
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
-          content: {
-            'application/json': {
-              schema: { $ref: '#/components/schemas/BookInput' },
-            },
-          },
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/BookInput' } } },
         },
-        responses: { 201: { description: 'Book created' }, 400: { description: 'Validation error' } },
+        responses: { 201: { description: 'Book created' }, 400: { description: 'Validation error' }, 401: { description: 'Unauthorized' } },
       },
     },
     '/api/books/stats': {
       get: {
         tags: ['Analytics & Utilities'],
-        summary: 'Get aggregated catalog statistics (MongoDB Aggregation Pipeline)',
+        summary: 'Get aggregated catalog statistics in PKR',
         responses: { 200: { description: 'KPI metrics and genre breakdown' } },
       },
     },
@@ -78,31 +109,38 @@ const buildOpenApiSpec = (baseUrl) => ({
         responses: { 200: { description: 'Genre counts' } },
       },
     },
-    '/api/books/bulk': {
+    '/api/books/convert-currency': {
       post: {
         tags: ['Analytics & Utilities'],
-        summary: 'Bulk insert up to 50 validated books',
+        summary: 'Multiply all existing prices by an exchange rate to PKR (owner only)',
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
             'application/json': {
               schema: {
                 type: 'object',
-                properties: {
-                  books: { type: 'array', items: { $ref: '#/components/schemas/BookInput' } },
-                },
+                properties: { rate: { type: 'number', example: 278 } },
               },
             },
           },
         },
-        responses: { 201: { description: 'Books created' }, 400: { description: 'Validation error' } },
+        responses: { 200: { description: 'Prices converted' }, 401: { description: 'Unauthorized' } },
+      },
+    },
+    '/api/books/bulk': {
+      post: {
+        tags: ['Analytics & Utilities'],
+        summary: 'Bulk insert up to 50 validated books (owner auth required)',
+        security: [{ bearerAuth: [] }],
+        responses: { 201: { description: 'Books created' }, 400: { description: 'Validation error' }, 401: { description: 'Unauthorized' } },
       },
     },
     '/api/books/export/csv': {
       get: {
         tags: ['Analytics & Utilities'],
-        summary: 'Export filtered books as CSV',
-        responses: { 200: { description: 'CSV file download (text/csv)' } },
+        summary: 'Export filtered books as CSV (Price in PKR)',
+        responses: { 200: { description: 'CSV download (text/csv)' } },
       },
     },
     '/api/books/{id}': {
@@ -114,33 +152,35 @@ const buildOpenApiSpec = (baseUrl) => ({
       },
       put: {
         tags: ['Books'],
-        summary: 'Full update of a book (requires title, author, price)',
+        summary: 'Full update of a book (owner auth required)',
+        security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-        requestBody: {
-          required: true,
-          content: { 'application/json': { schema: { $ref: '#/components/schemas/BookInput' } } },
-        },
-        responses: { 200: { description: 'Book updated' }, 400: { description: 'Validation error' }, 404: { description: 'Not found' } },
+        responses: { 200: { description: 'Updated' }, 400: { description: 'Validation error' }, 401: { description: 'Unauthorized' }, 404: { description: 'Not found' } },
       },
       patch: {
         tags: ['Books'],
-        summary: 'Partial update of a book (update any subset of fields)',
+        summary: 'Partial update of a book (owner auth required)',
+        security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-        requestBody: {
-          required: true,
-          content: { 'application/json': { schema: { $ref: '#/components/schemas/BookInput' } } },
-        },
-        responses: { 200: { description: 'Book partially updated' }, 400: { description: 'Validation error' }, 404: { description: 'Not found' } },
+        responses: { 200: { description: 'Updated' }, 400: { description: 'Validation error' }, 401: { description: 'Unauthorized' }, 404: { description: 'Not found' } },
       },
       delete: {
         tags: ['Books'],
-        summary: 'Delete a book by MongoDB ID',
+        summary: 'Delete a book by ID (owner auth required)',
+        security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-        responses: { 200: { description: 'Book deleted' }, 400: { description: 'Invalid ID' }, 404: { description: 'Not found' } },
+        responses: { 200: { description: 'Deleted' }, 400: { description: 'Invalid ID' }, 401: { description: 'Unauthorized' }, 404: { description: 'Not found' } },
       },
     },
   },
   components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+    },
     schemas: {
       BookInput: {
         type: 'object',
@@ -149,7 +189,7 @@ const buildOpenApiSpec = (baseUrl) => ({
           title: { type: 'string', example: 'Clean Code' },
           author: { type: 'string', example: 'Robert C. Martin' },
           genre: { type: 'string', example: 'Programming' },
-          price: { type: 'number', example: 34.99 },
+          price: { type: 'number', example: 3490, description: 'Price in PKR' },
           publishedDate: { type: 'string', format: 'date', example: '2008-08-01' },
           inStock: { type: 'boolean', example: true },
           quantity: { type: 'integer', example: 12 },

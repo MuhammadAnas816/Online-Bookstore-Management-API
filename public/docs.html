@@ -3,65 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>API Explorer — Online Bookstore Management API</title>
+  <title>API Explorer — BookVault</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111a2e;
-      --border: rgba(148, 163, 184, 0.18);
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --get: #15803d;
-      --post: #1d4ed8;
-      --put: #b45309;
-      --patch: #7e22ce;
-      --delete: #b91c1c;
+      --bg: #090d16; --card: #111827; --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9; --muted: #8b9bb4; --accent: #10b981;
+      --get: #059669; --post: #0284c7; --put: #d97706; --patch: #7c3aed; --delete: #dc2626;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
+    body { margin: 0; font-family: "Inter", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
     .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 18px 60px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 18px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); margin-bottom: 20px;
+      padding: 18px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); margin-bottom: 14px;
     }
-    h1 { margin: 0; font-size: 1.4rem; }
-    p.sub { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+    h1 { margin: 0; font-size: 1.32rem; }
+    p.sub { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .auth-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); margin-bottom: 18px;
+      font-size: 0.82rem;
+    }
+    .auth-bar input { width: auto; flex: 1; min-width: 160px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0c1220; color: var(--text); }
     .btn {
       display: inline-block; padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
-      background: #1e293b; color: var(--text); text-decoration: none; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+      background: #161f33; color: var(--text); text-decoration: none; font-size: 0.82rem; font-weight: 600; cursor: pointer;
     }
-    .btn-primary { background: var(--primary); border-color: transparent; color: #fff; }
-    .ep-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden;
-    }
-    .ep-head {
-      display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; user-select: none;
-    }
-    .ep-head:hover { background: rgba(59, 130, 246, 0.06); }
+    .btn-primary { background: var(--accent); border-color: transparent; color: #fff; }
+    .ep-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 11px; overflow: hidden; }
+    .ep-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; user-select: none; }
+    .ep-head:hover { background: rgba(16, 185, 129, 0.05); }
     .badge {
-      font-family: Consolas, monospace; font-size: 0.74rem; font-weight: 800; color: #fff;
+      font-family: Consolas, monospace; font-size: 0.72rem; font-weight: 800; color: #fff;
       padding: 3px 9px; border-radius: 6px; min-width: 66px; text-align: center; text-transform: uppercase;
     }
-    .b-get { background: var(--get); }
-    .b-post { background: var(--post); }
-    .b-put { background: var(--put); }
-    .b-patch { background: var(--patch); }
-    .b-delete { background: var(--delete); }
-    .ep-path { font-family: Consolas, monospace; font-weight: 700; font-size: 0.92rem; }
-    .ep-summary { color: var(--muted); font-size: 0.84rem; margin-left: auto; text-align: right; }
-    .ep-body { display: none; padding: 14px 16px; border-top: 1px solid var(--border); background: #0d1526; }
+    .b-get { background: var(--get); } .b-post { background: var(--post); }
+    .b-put { background: var(--put); } .b-patch { background: var(--patch); } .b-delete { background: var(--delete); }
+    .ep-path { font-family: Consolas, monospace; font-weight: 700; font-size: 0.9rem; }
+    .ep-summary { color: var(--muted); font-size: 0.82rem; margin-left: auto; text-align: right; }
+    .ep-body { display: none; padding: 14px 16px; border-top: 1px solid var(--border); background: #0c1220; }
     .ep-card.open .ep-body { display: block; }
-    label { display: block; font-size: 0.75rem; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
+    label { display: block; font-size: 0.74rem; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
     input, textarea {
       width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: #111a2e; color: var(--text); font-family: Consolas, monospace; font-size: 0.82rem;
+      background: #111827; color: var(--text); font-family: Consolas, monospace; font-size: 0.82rem;
     }
     pre {
       background: #070b14; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
@@ -74,51 +59,94 @@
   <div class="wrap">
     <header>
       <div>
-        <h1 id="apiTitle">Online Bookstore Management API</h1>
+        <h1 id="apiTitle">BookVault API Explorer</h1>
         <p class="sub" id="apiDesc">Loading OpenAPI 3.0 specification...</p>
       </div>
       <div style="display:flex; gap:8px;">
-        <a class="btn" href="/">← Dashboard</a>
+        <a class="btn" href="/">&larr; Dashboard</a>
         <a class="btn" href="/api/openapi.json" target="_blank">openapi.json</a>
       </div>
     </header>
+
+    <div class="auth-bar">
+      <strong id="authBadge">Owner Auth: Signed Out</strong>
+      <input id="emailIn" type="email" placeholder="Owner email" value="admin@bookvault.pk" />
+      <input id="passIn" type="password" placeholder="Owner password" />
+      <button class="btn btn-primary" id="loginBtn" type="button">Sign In</button>
+      <button class="btn" id="logoutBtn" type="button" style="display:none;">Sign Out</button>
+    </div>
+
     <div id="endpoints"></div>
   </div>
 
   <script>
+    let authToken = localStorage.getItem('bv_token') || '';
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function syncAuthBar() {
+      document.getElementById('authBadge').textContent = authToken ? 'Owner Auth: Token Active' : 'Owner Auth: Signed Out';
+      document.getElementById('authBadge').style.color = authToken ? '#10b981' : '#f1f5f9';
+      document.getElementById('logoutBtn').style.display = authToken ? 'inline-block' : 'none';
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('emailIn').value.trim();
+      const password = document.getElementById('passIn').value;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const json = await res.json();
+      if (res.ok && json.token) {
+        authToken = json.token;
+        localStorage.setItem('bv_token', authToken);
+        syncAuthBar();
+      } else {
+        alert(json.message || 'Login failed');
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      authToken = '';
+      localStorage.removeItem('bv_token');
+      syncAuthBar();
+    });
 
     const sampleBody = {
       POST: {
+        '/api/auth/login': { email: 'admin@bookvault.pk', password: 'BookVault@2026' },
         '/api/books': {
           title: 'Eloquent JavaScript',
           author: 'Marijn Haverbeke',
           genre: 'Programming',
-          price: 29.99,
+          price: 2950,
           quantity: 10,
           rating: 4.7,
           inStock: true,
         },
         '/api/books/bulk': {
           books: [
-            { title: 'You Don\'t Know JS', author: 'Kyle Simpson', genre: 'Programming', price: 24.99, quantity: 8, rating: 4.8 },
+            { title: "You Don't Know JS", author: 'Kyle Simpson', genre: 'Programming', price: 2490, quantity: 8, rating: 4.8 },
           ],
         },
+        '/api/books/convert-currency': { rate: 278 },
       },
       PUT: {
         title: 'Clean Code (Updated)',
         author: 'Robert C. Martin',
         genre: 'Software Engineering',
-        price: 39.99,
+        price: 3890,
         inStock: true,
       },
       PATCH: {
         inStock: false,
-        price: 19.99,
+        price: 2990,
       },
     };
 
     async function init() {
+      syncAuthBar();
       const spec = await (await fetch('/api/openapi.json')).json();
       document.getElementById('apiTitle').textContent = `${spec.info.title} v${spec.info.version}`;
       document.getElementById('apiDesc').textContent = spec.info.description;
@@ -129,7 +157,6 @@
           const upper = method.toUpperCase();
           const card = document.createElement('div');
           card.className = 'ep-card';
-
           const defaultBody =
             upper === 'POST'
               ? JSON.stringify(sampleBody.POST[path] || {}, null, 2)
@@ -148,18 +175,13 @@
             <div class="ep-body">
               <label>Request Path (edit :id or add query params)</label>
               <input class="req-path" value="${esc(path)}" />
-              ${['POST', 'PUT', 'PATCH'].includes(upper)
-                ? `<label>JSON Request Body</label><textarea class="req-body" rows="6">${esc(defaultBody)}</textarea>`
-                : ''}
-              <div style="margin-top:10px;">
-                <button class="btn btn-primary run-btn" type="button">Run ${upper} Request</button>
-              </div>
+              ${['POST', 'PUT', 'PATCH'].includes(upper) ? `<label>JSON Request Body</label><textarea class="req-body" rows="6">${esc(defaultBody)}</textarea>` : ''}
+              <div style="margin-top:10px;"><button class="btn btn-primary run-btn" type="button">Run ${upper} Request</button></div>
               <div class="status-line"></div>
               <pre class="resp-out" style="display:none;"></pre>
             </div>`;
 
           card.querySelector('.ep-head').addEventListener('click', () => card.classList.toggle('open'));
-
           card.querySelector('.run-btn').addEventListener('click', async () => {
             const targetUrl = card.querySelector('.req-path').value.trim();
             const bodyEl = card.querySelector('.req-body');
@@ -169,18 +191,26 @@
             outEl.style.display = 'none';
             const t0 = performance.now();
             try {
-              const opts = { method: upper };
+              const headers = {};
+              if (authToken) headers.Authorization = `Bearer ${authToken}`;
+              const opts = { method: upper, headers };
               if (bodyEl && bodyEl.value.trim()) {
-                opts.headers = { 'Content-Type': 'application/json' };
+                headers['Content-Type'] = 'application/json';
                 opts.body = bodyEl.value;
               }
               const res = await fetch(targetUrl, opts);
               const ms = Math.round(performance.now() - t0);
               const text = await res.text();
-              statusEl.innerHTML = `Status: <strong style="color:${res.ok ? '#10b981' : '#ef4444'}">${res.status} ${esc(res.statusText)}</strong> · ${ms}ms · Request-ID: ${esc(res.headers.get('X-Request-Id') || '-')}`;
+              statusEl.innerHTML = `Status: <strong style="color:${res.ok ? '#10b981' : '#ef4444'}">${res.status} ${esc(res.statusText)}</strong> &bull; ${ms}ms &bull; Request-ID: ${esc(res.headers.get('X-Request-Id') || '-')}`;
               outEl.style.display = 'block';
               try {
-                outEl.textContent = JSON.stringify(JSON.parse(text), null, 2);
+                const parsed = JSON.parse(text);
+                if (targetUrl === '/api/auth/login' && res.ok && parsed.token) {
+                  authToken = parsed.token;
+                  localStorage.setItem('bv_token', authToken);
+                  syncAuthBar();
+                }
+                outEl.textContent = JSON.stringify(parsed, null, 2);
               } catch {
                 outEl.textContent = text;
               }
@@ -188,7 +218,6 @@
               statusEl.innerHTML = `<strong style="color:#ef4444">Error: ${esc(err.message)}</strong>`;
             }
           });
-
           root.appendChild(card);
         });
       });

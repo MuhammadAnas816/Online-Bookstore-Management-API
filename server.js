@@ -7,6 +7,7 @@ const requestLogger = require('./middleware/logger');
 const { securityHeaders, corsMiddleware, createRateLimiter } = require('./middleware/security');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const buildOpenApiSpec = require('./openapi');
+const authRouter = require('./routes/auth');
 const booksRouter = require('./routes/books');
 
 dotenv.config();
@@ -60,16 +61,14 @@ const connectDB = async () => {
 
 const apiOverview = {
   success: true,
-  name: 'Online Bookstore Management API',
-  version: '2.1.0',
-  features: [
-    'Full RESTful CRUD (GET, POST, PUT, PATCH, DELETE)',
-    'MongoDB Aggregation Analytics (/api/books/stats & /api/books/genres)',
-    'Full-text keyword search, filtering, sorting & pagination',
-    'Bulk insert (/api/books/bulk) & RFC 4180 CSV export (/api/books/export/csv)',
-    'Interactive Web Dashboard (/) & OpenAPI 3.0 Explorer (/api/docs)',
-    'Request tracing (X-Request-Id), security headers, CORS & rate limiting',
-  ],
+  name: 'BookVault — Online Bookstore Management API',
+  version: '3.0.0',
+  currency: 'PKR',
+  auth: {
+    login: 'POST /api/auth/login',
+    me: 'GET /api/auth/me',
+    logout: 'POST /api/auth/logout',
+  },
   endpoints: {
     dashboard: 'GET / (browser)',
     apiOverview: 'GET /api',
@@ -79,13 +78,14 @@ const apiOverview = {
     stats: 'GET /api/books/stats',
     genres: 'GET /api/books/genres',
     exportCsv: 'GET /api/books/export/csv',
-    bulkCreate: 'POST /api/books/bulk',
+    convertCurrency: 'POST /api/books/convert-currency (owner)',
+    bulkCreate: 'POST /api/books/bulk (owner)',
     listBooks: 'GET /api/books?q=&author=&genre=&inStock=&minPrice=&maxPrice=&sort=&page=1&limit=10',
     getBook: 'GET /api/books/:id',
-    createBook: 'POST /api/books',
-    updateBook: 'PUT /api/books/:id',
-    patchBook: 'PATCH /api/books/:id',
-    deleteBook: 'DELETE /api/books/:id',
+    createBook: 'POST /api/books (owner)',
+    updateBook: 'PUT /api/books/:id (owner)',
+    patchBook: 'PATCH /api/books/:id (owner)',
+    deleteBook: 'DELETE /api/books/:id (owner)',
   },
 };
 
@@ -95,7 +95,7 @@ app.use(securityHeaders);
 app.use(corsMiddleware);
 app.use(express.json({ limit: '1mb' }));
 
-// Content-negotiated root: Interactive Dashboard for browsers, JSON overview for API clients
+// Content-negotiated root: BookVault Dashboard for browsers, JSON overview for API clients
 app.get('/', (req, res) => {
   const accept = req.headers.accept || '';
   if (accept.includes('text/html') && !req.query.format) {
@@ -120,14 +120,14 @@ app.get('/api/docs', (_req, res) => {
   res.sendFile(path.join(publicDir, 'docs.html'));
 });
 
-// Serve crisp SVG favicon to keep server logs free of /favicon.ico 404 noise
+// Crisp SVG favicon to avoid /favicon.ico 404 noise in logs
 app.get('/favicon.ico', (_req, res) => {
   res.setHeader('Content-Type', 'image/svg+xml');
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res
     .status(200)
     .send(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#fff">B</text></svg>'
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#fff">B</text></svg>'
     );
 });
 
@@ -147,7 +147,8 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({
     success: true,
     status: 'ok',
-    version: '2.1.0',
+    version: '3.0.0',
+    currency: 'PKR',
     database: stateMap[mongoose.connection.readyState] || 'unknown',
     uptimeSeconds: Math.round(process.uptime()),
     memoryMb: Number((memory.rss / (1024 * 1024)).toFixed(1)),
@@ -155,6 +156,10 @@ app.get('/api/health', (_req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Auth routes with stricter rate limiting (30 req/min per IP)
+const authRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 30 });
+app.use('/api/auth', authRateLimiter, authRouter);
 
 // Rate limiter for /api/books (120 requests/min per IP)
 const booksRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120 });
@@ -176,7 +181,7 @@ app.use('/api/books', booksRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-// Start HTTP server only when executed directly (not when imported by Vercel or tests)
+// Start HTTP server only when executed directly
 const startServer = async () => {
   try {
     await connectDB();
@@ -186,10 +191,10 @@ const startServer = async () => {
   }
 
   const server = app.listen(PORT, () => {
-    console.log(`Server v2.1.0 running on http://localhost:${PORT}`);
+    console.log(`BookVault v3.0.0 running on http://localhost:${PORT}`);
   });
 
-  // Graceful shutdown for zero-downtime cloud redeploys (Railway / Docker / Kubernetes)
+  // Graceful shutdown for zero-downtime cloud redeploys
   const shutdown = (signal) => {
     console.log(`Received ${signal}. Closing HTTP server and MongoDB connection...`);
     server.close(async () => {

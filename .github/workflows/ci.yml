@@ -23,14 +23,7 @@ jobs:
         run: npm ci
 
       - name: Check JavaScript syntax
-        run: |
-          node --check server.js
-          node --check openapi.js
-          node --check models/Book.js
-          node --check routes/books.js
-          node --check middleware/logger.js
-          node --check middleware/errorHandler.js
-          node --check middleware/security.js
+        run: npm run check
 
       - name: Validate JSON files
         run: |

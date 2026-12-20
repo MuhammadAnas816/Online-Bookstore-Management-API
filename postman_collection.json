@@ -1,41 +1,60 @@
 {
   "info": {
-    "name": "Online Bookstore Management API v2.1 (CS 224)",
-    "description": "Advanced Postman collection for CS 224 Assignment No. 02 — includes CRUD, PATCH, Bulk Insert, Aggregation Stats, Genres, CSV Export, Search, Filtering, Sorting, Pagination & Error Cases.",
+    "name": "BookVault — Bookstore Management API v3.0",
+    "description": "Production Postman collection with Owner Authentication (Bearer token), PKR pricing, CRUD, PATCH, Bulk Insert, Currency Conversion, Analytics, CSV Export, Search, Filtering, Sorting, Pagination & Error Cases.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {
-      "key": "baseUrl",
-      "value": "https://online-bookstore-management-api-production.up.railway.app",
-      "type": "string"
-    },
-    {
-      "key": "bookId",
-      "value": "",
-      "type": "string"
-    }
+    { "key": "baseUrl", "value": "https://online-bookstore-management-api-production.up.railway.app", "type": "string" },
+    { "key": "authToken", "value": "", "type": "string" },
+    { "key": "bookId", "value": "", "type": "string" }
   ],
   "item": [
     {
-      "name": "0. System & Docs",
+      "name": "0. Owner Auth",
       "item": [
         {
-          "name": "API Overview (GET /api)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api", "host": ["{{baseUrl}}"], "path": ["api"] } }
+          "name": "Owner Login (POST /api/auth/login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Login succeeded (200)', () => pm.response.to.have.status(200));",
+                  "if (json && json.token) pm.collectionVariables.set('authToken', json.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@bookvault.pk\",\n  \"password\": \"BookVault@2026\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
         },
         {
-          "name": "Health Check (GET /api/health)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/health", "host": ["{{baseUrl}}"], "path": ["api", "health"] } }
-        },
-        {
-          "name": "OpenAPI 3.0 Spec (GET /api/openapi.json)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/openapi.json", "host": ["{{baseUrl}}"], "path": ["api", "openapi.json"] } }
+          "name": "Verify Owner Session (GET /api/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          }
         }
       ]
     },
     {
-      "name": "1. Books CRUD",
+      "name": "1. System & Docs",
+      "item": [
+        { "name": "API Overview", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api", "host": ["{{baseUrl}}"], "path": ["api"] } } },
+        { "name": "Health Check", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/health", "host": ["{{baseUrl}}"], "path": ["api", "health"] } } },
+        { "name": "OpenAPI 3.0 Spec", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/openapi.json", "host": ["{{baseUrl}}"], "path": ["api", "openapi.json"] } } }
+      ]
+    },
+    {
+      "name": "2. Books CRUD (PKR)",
       "item": [
         {
           "name": "Create a Book (POST /api/books)",
@@ -45,7 +64,7 @@
               "script": {
                 "exec": [
                   "const json = pm.response.json();",
-                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Created (201)', () => pm.response.to.have.status(201));",
                   "if (json && json.data && json.data._id) pm.collectionVariables.set('bookId', json.data._id);"
                 ],
                 "type": "text/javascript"
@@ -54,31 +73,28 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"genre\": \"Programming\",\n  \"price\": 34.99,\n  \"quantity\": 12,\n  \"rating\": 4.8,\n  \"isbn\": \"978-0132350884\",\n  \"publishedDate\": \"2008-08-01\",\n  \"inStock\": true,\n  \"description\": \"A handbook of agile software craftsmanship.\"\n}"
+              "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"genre\": \"Programming\",\n  \"price\": 3490,\n  \"quantity\": 12,\n  \"rating\": 4.8,\n  \"isbn\": \"978-0132350884\",\n  \"publishedDate\": \"2008-08-01\",\n  \"inStock\": true,\n  \"description\": \"A handbook of agile software craftsmanship.\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/books", "host": ["{{baseUrl}}"], "path": ["api", "books"] }
           }
         },
-        {
-          "name": "Get All Books (GET /api/books)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books", "host": ["{{baseUrl}}"], "path": ["api", "books"] } }
-        },
-        {
-          "name": "Get Book by ID (GET /api/books/:id)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/{{bookId}}", "host": ["{{baseUrl}}"], "path": ["api", "books", "{{bookId}}"] } }
-        },
+        { "name": "Get All Books", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books", "host": ["{{baseUrl}}"], "path": ["api", "books"] } } },
+        { "name": "Get Book by ID", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/{{bookId}}", "host": ["{{baseUrl}}"], "path": ["api", "books", "{{bookId}}"] } } },
         {
           "name": "Full Update Book (PUT /api/books/:id)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Clean Code (Updated Edition)\",\n  \"author\": \"Robert C. Martin\",\n  \"genre\": \"Software Engineering\",\n  \"price\": 39.99,\n  \"quantity\": 15,\n  \"rating\": 4.9,\n  \"inStock\": true\n}"
-            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Clean Code (Updated)\",\n  \"author\": \"Robert C. Martin\",\n  \"genre\": \"Software Engineering\",\n  \"price\": 3890,\n  \"quantity\": 15,\n  \"rating\": 4.9,\n  \"inStock\": true\n}" },
             "url": { "raw": "{{baseUrl}}/api/books/{{bookId}}", "host": ["{{baseUrl}}"], "path": ["api", "books", "{{bookId}}"] }
           }
         },
@@ -86,107 +102,67 @@
           "name": "Partial Update Book (PATCH /api/books/:id)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"inStock\": false,\n  \"price\": 29.99\n}" },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"inStock\": false,\n  \"price\": 2990\n}" },
             "url": { "raw": "{{baseUrl}}/api/books/{{bookId}}", "host": ["{{baseUrl}}"], "path": ["api", "books", "{{bookId}}"] }
           }
         },
         {
           "name": "Delete Book by ID (DELETE /api/books/:id)",
-          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/books/{{bookId}}", "host": ["{{baseUrl}}"], "path": ["api", "books", "{{bookId}}"] } }
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/books/{{bookId}}", "host": ["{{baseUrl}}"], "path": ["api", "books", "{{bookId}}"] }
+          }
         }
       ]
     },
     {
-      "name": "2. Analytics, Bulk & Export",
+      "name": "3. Analytics, Bulk & Currency",
       "item": [
+        { "name": "Inventory Stats (PKR)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/stats", "host": ["{{baseUrl}}"], "path": ["api", "books", "stats"] } } },
+        { "name": "Distinct Genres", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/genres", "host": ["{{baseUrl}}"], "path": ["api", "books", "genres"] } } },
+        { "name": "Export Catalog CSV (PKR)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/export/csv", "host": ["{{baseUrl}}"], "path": ["api", "books", "export", "csv"] } } },
         {
-          "name": "Inventory Stats (GET /api/books/stats)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/stats", "host": ["{{baseUrl}}"], "path": ["api", "books", "stats"] } }
-        },
-        {
-          "name": "Distinct Genres (GET /api/books/genres)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/genres", "host": ["{{baseUrl}}"], "path": ["api", "books", "genres"] } }
-        },
-        {
-          "name": "Bulk Insert Books (POST /api/books/bulk)",
+          "name": "Convert Prices to PKR (Owner)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"rate\": 278\n}" },
+            "url": { "raw": "{{baseUrl}}/api/books/convert-currency", "host": ["{{baseUrl}}"], "path": ["api", "books", "convert-currency"] }
+          }
+        },
+        {
+          "name": "Bulk Insert Books (Owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"books\": [\n    { \"title\": \"The Pragmatic Programmer\", \"author\": \"David Thomas\", \"genre\": \"Programming\", \"price\": 42.0, \"quantity\": 10, \"rating\": 4.8 },\n    { \"title\": \"Dune\", \"author\": \"Frank Herbert\", \"genre\": \"Sci-Fi\", \"price\": 18.99, \"quantity\": 6, \"rating\": 4.6 }\n  ]\n}"
+              "raw": "{\n  \"books\": [\n    { \"title\": \"The Pragmatic Programmer\", \"author\": \"David Thomas\", \"genre\": \"Programming\", \"price\": 4200, \"quantity\": 10, \"rating\": 4.8 },\n    { \"title\": \"Dune\", \"author\": \"Frank Herbert\", \"genre\": \"Sci-Fi\", \"price\": 1890, \"quantity\": 6, \"rating\": 4.6 }\n  ]\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/books/bulk", "host": ["{{baseUrl}}"], "path": ["api", "books", "bulk"] }
           }
-        },
-        {
-          "name": "Export Catalog CSV (GET /api/books/export/csv)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/export/csv", "host": ["{{baseUrl}}"], "path": ["api", "books", "export", "csv"] } }
         }
       ]
     },
     {
-      "name": "3. Search, Filter, Sort & Pagination",
+      "name": "4. Search, Filter, Sort & Errors",
       "item": [
-        {
-          "name": "Search by Author & Genre",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/books?author=martin&genre=programming",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "books"],
-              "query": [{ "key": "author", "value": "martin" }, { "key": "genre", "value": "programming" }]
-            }
-          }
-        },
-        {
-          "name": "Full Keyword Search + Filter + Sort",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/books?q=clean&inStock=true&minPrice=10&maxPrice=50&sort=-rating&page=1&limit=5",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "books"],
-              "query": [
-                { "key": "q", "value": "clean" },
-                { "key": "inStock", "value": "true" },
-                { "key": "minPrice", "value": "10" },
-                { "key": "maxPrice", "value": "50" },
-                { "key": "sort", "value": "-rating" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "5" }
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "4. Validation & Error Cases",
-      "item": [
-        {
-          "name": "POST Missing Required Fields (400)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"genre\": \"Fiction\"\n}" },
-            "url": { "raw": "{{baseUrl}}/api/books", "host": ["{{baseUrl}}"], "path": ["api", "books"] }
-          }
-        },
-        {
-          "name": "GET Invalid ObjectId Format (400)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/not-a-valid-id", "host": ["{{baseUrl}}"], "path": ["api", "books", "not-a-valid-id"] } }
-        },
-        {
-          "name": "GET Non-Existent Book ID (404)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/507f1f77bcf86cd799439011", "host": ["{{baseUrl}}"], "path": ["api", "books", "507f1f77bcf86cd799439011"] } }
-        },
-        {
-          "name": "GET Invalid Route (404)",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/unknown", "host": ["{{baseUrl}}"], "path": ["api", "unknown"] } }
-        }
+        { "name": "Search by Author & Genre", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books?author=martin&genre=programming", "host": ["{{baseUrl}}"], "path": ["api", "books"], "query": [{ "key": "author", "value": "martin" }, { "key": "genre", "value": "programming" }] } } },
+        { "name": "Filter by PKR Price Range & Sort", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books?minPrice=1500&maxPrice=5000&sort=-rating&page=1&limit=10", "host": ["{{baseUrl}}"], "path": ["api", "books"], "query": [{ "key": "minPrice", "value": "1500" }, { "key": "maxPrice", "value": "5000" }, { "key": "sort", "value": "-rating" }, { "key": "page", "value": "1" }, { "key": "limit", "value": "10" }] } } },
+        { "name": "Unauthorized Write Check (401)", "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/books/507f1f77bcf86cd799439011", "host": ["{{baseUrl}}"], "path": ["api", "books", "507f1f77bcf86cd799439011"] } } },
+        { "name": "Invalid ObjectId (400)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/not-a-valid-id", "host": ["{{baseUrl}}"], "path": ["api", "books", "not-a-valid-id"] } } },
+        { "name": "Invalid Route (404)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/unknown", "host": ["{{baseUrl}}"], "path": ["api", "unknown"] } } }
       ]
     }
   ]
